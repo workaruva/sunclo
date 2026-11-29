@@ -1,0 +1,33 @@
+# UTF-8
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=(1, 4, 0, 0),
+    prodvers=(1, 4, 0, 0),
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo(
+      [
+        StringTable(
+          '040904B0',
+          [
+            StringStruct('CompanyName', 'Sunclo'),
+            StringStruct('FileDescription', 'Sunclo Music Player & Soundboard'),
+            StringStruct('FileVersion', '1.4.0.0'),
+            StringStruct('InternalName', 'Sunclo'),
+            StringStruct('LegalCopyright', 'Copyright (c) 2026 Sunclo'),
+            StringStruct('OriginalFilename', 'Sunclo.exe'),
+            StringStruct('ProductName', 'Sunclo'),
+            StringStruct('ProductVersion', '1.4a'),
+          ]
+        )
+      ]
+    ),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)
