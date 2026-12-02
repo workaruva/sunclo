@@ -29,13 +29,16 @@ jobs:
       - name: Install Rust stable
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
-          echo "/root/.cargo/bin" >> $GITHUB_PATH
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
 
       - name: Build Sunclo 2.0 Debian Legacy (baseline x86-64, no SSE4.1/4.2/AVX/AVX2)
         working-directory: sunclo_v2/src-tauri
         env:
           RUSTFLAGS: "-C target-cpu=x86-64 -C target-feature=-sse4.1,-sse4.2,-avx,-avx2"
         run: |
+          export PATH="$HOME/.cargo/bin:$PATH"
+          rustc --version
+          cargo --version
           rm -f Cargo.lock
           cargo build --release
           cp target/release/sunclo ../../Sunclo-linux-debian-legacy
