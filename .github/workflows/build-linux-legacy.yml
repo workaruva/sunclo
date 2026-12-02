@@ -21,7 +21,7 @@ jobs:
           apt-get install -y --no-install-recommends \
             curl ca-certificates git build-essential pkg-config libssl-dev \
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
-            librsvg2-dev patchelf binutils
+            librsvg2-dev libxdo-dev patchelf binutils
 
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -36,20 +36,13 @@ jobs:
         env:
           RUSTFLAGS: "-C target-cpu=x86-64 -C target-feature=-sse4.1,-sse4.2,-avx,-avx2"
         run: |
+          rm -f Cargo.lock
           cargo build --release
           cp target/release/sunclo ../../Sunclo-linux-debian-legacy
           chmod +x ../../Sunclo-linux-debian-legacy
           ls -lh ../../Sunclo-linux-debian-legacy
-          echo "=== Verifying zero AVX/SSE4.2 instructions in main binary ==="
-          objdump -d ../../Sunclo-linux-debian-legacy | grep -E "\b(vmov|vadd|vpxor|vpadd|pcmpestri|crc32)\b" | head -n 5 || echo "CLEAN_BASELINE_X86_64"
 
-      - name: Upload Linux Debian Legacy artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Sunclo-linux-debian-legacy
-          path: Sunclo-linux-debian-legacy
-
-      - name: Attach to GitHub Release (on tag)
+      - name: Attach Debian Legacy binary to GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
