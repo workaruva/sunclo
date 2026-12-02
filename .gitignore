@@ -11,3 +11,6 @@ sounds/
 offline_cache/
 .DS_Store
 Thumbs.db
+
+!sunclo_v2/dist/
+!sunclo_v2/dist/**

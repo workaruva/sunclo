@@ -32,19 +32,13 @@ jobs:
           RUSTFLAGS: "-C target-cpu=x86-64 -C target-feature=-sse4.1,-sse4.2,-avx,-avx2"
         run: |
           rm -f Cargo.lock
-          cargo build --release > ../../build.log 2>&1
+          cargo build --release
           cp target/release/sunclo ../../Sunclo-linux-debian-legacy
           chmod +x ../../Sunclo-linux-debian-legacy
           ls -lh ../../Sunclo-linux-debian-legacy
 
-      - name: Upload build log on failure
-        if: failure() && startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: build.log
-
       - name: Attach Debian Legacy binary to GitHub Release
-        if: success() && startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: Sunclo-linux-debian-legacy

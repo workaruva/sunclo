@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sunclo</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Custom Frameless Titlebar -->
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="tb-left" data-tauri-drag-region>
+        <div class="brand" onclick="nav('home')">
+          <svg width="26" height="26" viewBox="0 0 512 512">
+            <rect width="512" height="512" rx="128" fill="#141826"/>
+            <rect x="96" y="196" width="48" height="120" rx="24" fill="#38BDF8"/>
+            <rect x="186" y="128" width="48" height="256" rx="24" fill="#FFFFFF"/>
+            <rect x="276" y="88" width="48" height="336" rx="24" fill="#FFFFFF"/>
+            <rect x="366" y="172" width="48" height="168" rx="24" fill="#38BDF8"/>
+          </svg>
+          <span>Sunclo</span>
+        </div>
+      </div>
+
+      <div class="tb-center">
+        <button class="icon-pill" id="navHomeBtn" onclick="nav('home')" title="Главная">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+        </button>
+        <div class="search-bar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="globalSearch" type="text" placeholder="Что хочешь послушать?" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="tb-right">
+        <button id="updPill" class="btn primary hide" style="padding:5px 11px;font-size:12px;border-radius:999px" onclick="openUpdateLink()">Обновление</button>
+        <button class="icon-pill" onclick="openHistory()" title="История прослушиваний">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        </button>
+        <button class="icon-pill" onclick="openFriends()" title="Друзья">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c1.2-3.5 11.8-3.5 13 0"/><circle cx="17.5" cy="9.5" r="2.8"/><path d="M15.5 19c.7-2.2 5.3-2.5 6 0"/></svg>
+        </button>
+        <button class="icon-pill" onclick="openSettings()" title="Темы и Настройки">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button id="userBtn" class="user-chip" onclick="onUserClick()">
+          <img id="topAv" class="top-av" alt="" />
+          <span id="topUserTxt">Войти</span>
+        </button>
+        <div class="win-ctrls">
+          <button class="w-btn" onclick="winMin()" title="Свернуть">
+            <svg width="12" height="12" viewBox="0 0 12 12"><rect x="2" y="5.5" width="8" height="1.2" rx="0.6" fill="currentColor"/></svg>
+          </button>
+          <button class="w-btn" onclick="winMax()" title="Развернуть">
+            <svg width="12" height="12" viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+          <button class="w-btn close" onclick="winClose()" title="Закрыть">
+            <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Body: Sidebar + Content + Slide-in Track/Karaoke Drawer -->
+    <div class="workspace">
+      <aside id="sidebarEl" class="sidebar">
+        <div class="sb-head">
+          <span>Медиатека</span>
+          <button class="sb-add" onclick="createPlaylist()" title="Создать / Импортировать плейлист">+</button>
+        </div>
+        <div id="sidebarList" class="sb-list"></div>
+        <div class="sb-foot">
+          <button class="sb-link" onclick="openExternal('https://t.me/sunclo_music')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+            <span>t.me/sunclo_music</span>
+          </button>
+        </div>
+      </aside>
+      <div id="sbResizer" class="sb-resizer" title="Потяните, чтобы изменить ширину (двойной клик — сброс)"></div>
+
+      <main class="content" id="mainScroll">
+        <!-- HOME -->
+        <section id="view-home" class="view">
+          <div id="netRetryBar" class="banner hide" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <div>
+              <b>Нет связи с сервером Sunclo</b>
+              <span>Проверяем подключение автоматически каждые 4 секунды...</span>
+            </div>
+            <button class="btn primary" onclick="retryHomeLoad()">↻ Обновить</button>
+          </div>
+          <div id="bannerBox" class="banner hide">
+            <b id="bnTitle"></b>
+            <span id="bnBody"></span>
+          </div>
+          <div class="sec-hdr">
+            <h2>Чарты и Моя Волна</h2>
+          </div>
+          <div id="homeCubes" class="cubes-grid"></div>
+
+          <div class="sec-hdr" style="margin-top:28px">
+            <h2>Популярные исполнители</h2>
+          </div>
+          <div id="homeArtists" class="artists-row"></div>
+        </section>
+
+        <!-- TRACK LIST / CHART / PLAYLIST / SEARCH -->
+        <section id="view-list" class="view hide">
+          <div class="list-hero">
+            <button class="btn sec" onclick="nav('home')">← Главная</button>
+            <div class="list-meta">
+              <h1 id="listTitle">Плейлист</h1>
+              <div id="listSub" class="muted"></div>
+            </div>
+            <div id="plManageBtns" class="hide" style="display:flex;gap:8px">
+              <button class="btn sec" onclick="renameCurrentPlaylist()">✎ Переименовать</button>
+              <button class="btn danger" onclick="deleteCurrentPlaylist()">Удалить</button>
+            </div>
+            <button class="btn primary" onclick="playAllCurrent()">▶ Включить всё</button>
+          </div>
+          <div id="listTracks" class="track-list"></div>
+          <div id="listLoader" class="list-loader hide">Подгружаем ещё треки...</div>
+        </section>
+
+        <!-- PROFILE & STATS -->
+        <section id="view-profile" class="view hide">
+          <div class="list-hero">
+            <button class="btn sec" onclick="nav('home')">← Главная</button>
+            <div class="list-meta"><h1>Профиль и статистика</h1></div>
+            <button class="btn sec" onclick="doLogout()">Выйти</button>
+          </div>
+          <div id="profBody"></div>
+        </section>
+
+        <!-- FRIENDS -->
+        <section id="view-friends" class="view hide">
+          <div class="list-hero">
+            <button class="btn sec" onclick="nav('home')">← Главная</button>
+            <div class="list-meta"><h1>Друзья и общие плейлисты</h1></div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-title">Добавить друга</div>
+            <div class="card-row" style="margin:0">
+              <input id="frInp" class="inp" placeholder="Логин или Email друга..." onkeydown="if(event.key==='Enter')addFriend()" />
+              <button class="btn primary" onclick="addFriend()">Отправить заявку</button>
+            </div>
+            <div id="frMsg" class="msg" style="margin-top:8px"></div>
+          </div>
+          <div id="frIncomingWrap" class="panel-box hide">
+            <div class="panel-title">Входящие заявки</div>
+            <div id="frIncoming"></div>
+          </div>
+          <div class="friends-grid">
+            <div class="panel-box">
+              <div class="panel-title">Мои друзья</div>
+              <div id="frList"></div>
+            </div>
+            <div class="panel-box">
+              <div class="panel-title">Общие плейлисты</div>
+              <div class="card-row" style="margin-bottom:10px">
+                <input id="shPlName" class="inp" style="padding:7px 10px;font-size:13px" placeholder="Название общего плейлиста..." />
+                <input id="shPlFriend" class="inp" style="padding:7px 10px;font-size:13px;max-width:150px" placeholder="Логин друга" />
+                <button class="btn primary" style="padding:7px 12px;font-size:12.5px" onclick="createSharedPlaylist()">+ Создать</button>
+              </div>
+              <div id="frShared"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SOUNDBOARD / LOCAL SOUNDS -->
+        <section id="view-soundboard" class="view hide">
+          <div class="list-hero">
+            <button class="btn sec" onclick="nav('home')">← Главная</button>
+            <div class="list-meta">
+              <h1>SoundPad</h1>
+              <div class="muted">Добавляйте MP3/WAV/OGG, задавайте хоткеи и выводите звук в Discord (VB-Cable)</div>
+            </div>
+            <label class="btn primary" style="cursor:pointer">
+              + Добавить звуки
+              <input id="sbFileInp" type="file" accept="audio/*" multiple style="display:none" onchange="addLocalSounds(this.files)" />
+            </label>
+            <button class="btn danger" onclick="stopAllSounds()">■ Стоп все</button>
+          </div>
+          <div id="padGrid" class="pad-grid"></div>
+        </section>
+
+        <!-- HISTORY -->
+        <section id="view-history" class="view hide">
+          <div class="list-hero">
+            <button class="btn sec" onclick="nav('home')">← Главная</button>
+            <div class="list-meta">
+              <h1>История прослушиваний</h1>
+              <div class="muted">Последние включённые треки</div>
+            </div>
+          </div>
+          <div id="histList" class="track-list"></div>
+        </section>
+
+        <!-- SETTINGS & THEMES -->
+        <section id="view-settings" class="view hide">
+          <div class="list-hero">
+            <button class="btn sec" onclick="nav('home')">← Главная</button>
+            <div class="list-meta">
+              <h1>Настройки и темы оформления</h1>
+              <div class="muted">Персонализация, 2-й вывод (VB-Cable) и Discord Rich Presence</div>
+            </div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-title">Темы оформления</div>
+            <div id="themesGrid" class="themes-grid"></div>
+          </div>
+          <div class="friends-grid">
+            <div class="panel-box">
+              <div class="panel-title">2-й аудиовывод (VB-Cable / Discord)</div>
+              <div class="muted" style="margin-bottom:10px">Выберите виртуальный кабель (CABLE Input), чтобы звуки саундборда и музыка дублировались в микрофон.</div>
+              <div class="card-row" style="margin:0">
+                <select id="secDevSel" class="inp" onchange="onSecDeviceChanged(this.value)">
+                  <option value="">Выключено (только основной вывод)</option>
+                </select>
+                <button class="btn sec" onclick="refreshAudioDevices()">↻</button>
+              </div>
+            </div>
+            <div class="panel-box">
+              <div class="panel-title">Discord Rich Presence</div>
+              <div class="muted" style="margin-bottom:12px">Отображает название трека, исполнителя, обложку и таймлайн в профиле Discord.</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+                <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;font-size:14px">
+                  <input id="rpcToggle" type="checkbox" checked onchange="toggleDiscordRpc(this.checked)" style="width:18px;height:18px;accent-color:var(--acc)" />
+                  <span>Включить Discord RPC</span>
+                </label>
+                <span id="rpcStatusBadge" class="muted" style="font-size:12px">Ожидание Discord</span>
+              </div>
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;font-size:13.5px;margin-top:12px;padding-top:10px;border-top:1px solid var(--bdr)">
+                <input id="trayToggle" type="checkbox" checked onchange="toggleMinimizeToTray(this.checked)" style="width:17px;height:17px;accent-color:var(--acc)" />
+                <span>Сворачивать в трей при закрытии окна</span>
+              </label>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--bdr)">
+                <span id="cacheStatsLbl" class="muted" style="font-size:12.5px">Офлайн-кэш ПК: 0 треков · 0 МБ</span>
+                <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="clearLocalTrackCache()">Очистить кэш</button>
+              </div>
+            </div>
+          </div>
+          <div class="friends-grid">
+            <div class="panel-box">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+                <div class="panel-title" style="margin:0">Глобальные хоткеи (поверх игр)</div>
+                <button class="btn sec" style="padding:4px 10px;font-size:12px" onclick="resetPlayerHotkeys()">Сбросить</button>
+              </div>
+              <div id="hotkeysGrid" class="hk-list"></div>
+            </div>
+            <div class="panel-box">
+              <div class="panel-title">5-полосный эквалайзер</div>
+              <div class="preview-presets" style="margin-bottom:12px">
+                <button class="btn sec" onclick="applyEqPreset('flat')">Flat</button>
+                <button class="btn sec" onclick="applyEqPreset('bass')">Bass Boost</button>
+                <button class="btn sec" onclick="applyEqPreset('phonk')">Phonk</button>
+                <button class="btn sec" onclick="applyEqPreset('pop')">Pop</button>
+                <button class="btn sec" onclick="applyEqPreset('vocal')">Vocal</button>
+                <button class="btn sec" onclick="applyEqPreset('rock')">Rock</button>
+              </div>
+              <div id="eqBands" class="eq-bands"></div>
+            </div>
+          </div>
+          <div class="panel-box">
+            <div class="panel-title">Размер Мини-плеера и Игрового HUD (живой предпросмотр)</div>
+            <div class="muted" style="margin-bottom:14px">Двигайте ползунок, чтобы сразу видеть итоговый размер. Перетаскивание в мини-режиме и HUD работает за любое свободное место с линиями выравнивания.</div>
+            <div class="friends-grid">
+              <!-- Live Preview: Mini-Player -->
+              <div class="preview-card">
+                <div class="preview-hdr">
+                  <b>Мини-плеер</b>
+                  <span id="miniScaleLbl" class="sec-sub">100%</span>
+                </div>
+                <div class="preview-stage">
+                  <div id="miniPreviewBox" class="mini-preview-mock">
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <div class="pv-cov"></div>
+                      <div style="flex:1;min-width:0">
+                        <div style="font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ДИНАСТИЯ</div>
+                        <div style="font-size:9.5px;color:var(--acc)">● Воспроизводится</div>
+                      </div>
+                      <div class="pv-ico">⤢</div>
+                    </div>
+                    <div class="pv-bar"><i></i></div>
+                    <div style="display:flex;justify-content:center;align-items:center;gap:8px">
+                      <span class="pv-dot"></span><span class="pv-dot"></span><span class="pv-play"></span><span class="pv-dot"></span><span class="pv-dot red"></span>
+                    </div>
+                  </div>
+                </div>
+                <input id="miniScaleSlider" class="seek-slider" style="width:100%" type="range" min="80" max="150" value="100" oninput="setCompactScale('mini', Number(this.value))" />
+                <div class="preview-presets">
+                  <button class="btn sec" onclick="setCompactScale('mini', 85)">85%</button>
+                  <button class="btn sec" onclick="setCompactScale('mini', 100)">100%</button>
+                  <button class="btn sec" onclick="setCompactScale('mini', 120)">120%</button>
+                  <button class="btn sec" onclick="setCompactScale('mini', 140)">140%</button>
+                  <button class="btn primary" style="margin-left:auto" onclick="enterCompactMode('mini')">Открыть</button>
+                </div>
+              </div>
+
+              <!-- Live Preview: Game HUD -->
+              <div class="preview-card">
+                <div class="preview-hdr">
+                  <b>Игровой HUD</b>
+                  <span id="hudScaleLbl" class="sec-sub">100%</span>
+                </div>
+                <div class="preview-stage">
+                  <div id="hudPreviewBox" class="hud-preview-wrap">
+                    <div class="hud-preview-mock">
+                      <div class="pv-cov sm"></div>
+                      <div style="flex:1;min-width:0">
+                        <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;margin-bottom:4px">
+                          <span>ДИНАСТИЯ</span><span style="color:var(--mut)">0:57 / 2:30</span>
+                        </div>
+                        <div class="pv-wave">
+                          <i style="height:6px"></i><i style="height:11px"></i><i style="height:8px"></i><i style="height:13px"></i>
+                          <i style="height:7px"></i><i style="height:12px"></i><i style="height:10px"></i><i style="height:14px;background:#fff"></i>
+                          <i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i><i class="off"></i>
+                        </div>
+                      </div>
+                    </div>
+                    <div id="hudPreviewLyric" class="hud-preview-lyr hide">Строка караоке поверх игры</div>
+                  </div>
+                </div>
+                <input id="hudScaleSlider" class="seek-slider" style="width:100%" type="range" min="80" max="150" value="100" oninput="setCompactScale('hud', Number(this.value))" />
+                <div class="preview-presets">
+                  <button class="btn sec" onclick="setCompactScale('hud', 85)">85%</button>
+                  <button class="btn sec" onclick="setCompactScale('hud', 100)">100%</button>
+                  <button class="btn sec" onclick="setCompactScale('hud', 120)">120%</button>
+                  <button class="btn sec" onclick="setCompactScale('hud', 140)">140%</button>
+                  <button class="btn primary" style="margin-left:auto" onclick="enterCompactMode('hud')">Открыть</button>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--mut);cursor:pointer">
+                  <input id="hudLyrSettingToggle" type="checkbox" onchange="setHudLyrics(this.checked)" style="accent-color:var(--acc)" />
+                  <span>Показывать караоке-текст под Игровым HUD</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Right Slide-In Song Detail + Live Karaoke & Queue Drawer -->
+      <aside id="trackDrawer" class="drawer">
+        <div class="dr-head">
+          <div style="display:flex;gap:6px">
+            <button id="drTabLrc" class="btn sec active" style="padding:4px 10px;font-size:12px" onclick="setDrawerTab('lyrics')">Караоке</button>
+            <button id="drTabQueue" class="btn sec" style="padding:4px 10px;font-size:12px" onclick="setDrawerTab('queue')">Очередь</button>
+          </div>
+          <span id="drLrcBadge" class="lrc-badge"></span>
+          <button class="icon-pill sm" onclick="toggleDrawer(false)">✕</button>
+        </div>
+        <div id="drLyricsPanel" class="dr-body">
+          <img id="drCov" class="dr-cov" alt="" />
+          <div id="drTitle" class="dr-title">Выберите трек</div>
+          <div id="drArt" class="dr-art">Sunclo</div>
+          <div id="drLyrics" class="dr-lyrics">
+            <div class="lrc-plain">Включите любую песню — здесь появится живой караоке-текст.</div>
+          </div>
+        </div>
+        <div id="drQueuePanel" class="dr-body hide" style="overflow-y:auto">
+          <div id="drQueueList" class="track-list"></div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Full-Width Player Bar -->
+    <footer class="player-bar" id="playerBar">
+      <div class="pb-left">
+        <div class="pb-track-tap" onclick="toggleDrawer()">
+          <div class="pb-cov-wrap">
+            <div id="pbCovPh" class="pb-cov-ph">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <img id="pbCov" class="hide" alt="" />
+            <div class="eq-bars"><i></i><i></i><i></i></div>
+          </div>
+          <div class="pb-info">
+            <div id="pbTitle" class="pb-title">Ничего не играет</div>
+            <div id="pbArt" class="pb-art">Выберите трек или чарт</div>
+          </div>
+        </div>
+        <button id="pbFavBtn" class="ghost-ico" onclick="toggleCurrentFav()" title="В любимые">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.2-8.7C1 8.8 3.2 5 6.8 5c2.1 0 3.7 1.1 5.2 2.8C13.5 6.1 15.1 5 17.2 5 20.8 5 23 8.8 21.2 12.3 19 16.5 12 21 12 21z"/></svg>
+        </button>
+        <button class="ghost-ico" onclick="openAddToPlModal()" title="Добавить в плейлист">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <div class="pb-center">
+        <div class="pb-ctrls">
+          <button id="btnShuf" class="ghost-ico sm" onclick="toggleShuffle()" title="Перемешать">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          </button>
+          <button class="ghost-ico" onclick="playStep(-1)" title="Предыдущий">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button id="pbPlay" class="play-circle" onclick="togglePlay()" title="Пауза / Старт">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button class="ghost-ico" onclick="playStep(1)" title="Следующий">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <button id="btnRep" class="ghost-ico sm" onclick="toggleRepeat()" title="Повтор">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+        </div>
+        <div class="pb-seek-row">
+          <span id="pbCur">0:00</span>
+          <input id="pbSeek" class="seek-slider" type="range" min="0" max="1000" value="0" />
+          <span id="pbDur">0:00</span>
+        </div>
+      </div>
+
+      <div class="pb-right">
+        <button class="ghost-ico sm" onclick="toggleDrawer()" title="Страница песни и караоке">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+        </button>
+        <button class="ghost-ico sm" onclick="enterCompactMode('mini')" title="Мини-плеер поверх окон">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><rect x="11" y="11" width="7" height="6" rx="1" fill="currentColor"/></svg>
+        </button>
+        <button class="ghost-ico sm" onclick="enterCompactMode('hud')" title="Игровой HUD (с караоке поверх игр)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="16.5" cy="11" r="1" fill="currentColor"/><circle cx="18.5" cy="13" r="1" fill="currentColor"/></svg>
+        </button>
+        <button class="ghost-ico sm stop-all-btn" onclick="stopAllSounds()" title="Стоп все">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+        </button>
+        <div class="vol-wrap">
+          <button id="btnMute" class="ghost-ico sm" onclick="toggleMute()" title="Звук">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+          <input id="volSlider" class="vol-slider" type="range" min="0" max="100" value="85" />
+          <span id="volPct" class="vol-pct">85%</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MINI-PLAYER SHELL (v1 style) -->
+  <div id="miniShell" class="mini-shell hide">
+    <div class="mini-top">
+      <div class="mini-cov-wrap">
+        <img id="miniCov" class="mini-cov" alt="" />
+      </div>
+      <div class="mini-meta">
+        <div id="miniTitle" class="mini-title">Ничего не играет</div>
+        <div id="miniStatus" class="mini-status">Готов к воспроизведению</div>
+      </div>
+      <div class="mini-top-btns">
+        <button id="miniPinBtn" class="mini-top-btn active" onclick="toggleMiniPin()" title="Поверх всех окон">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1h1V4H7v2h1a1 1 0 0 1 1 1z"/></svg>
+        </button>
+        <button class="mini-top-btn expand" onclick="exitCompactMode()" title="Вернуться в полный режим">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="mini-seek-row">
+      <span id="miniCur">0:00</span>
+      <input id="miniSeek" class="seek-slider" type="range" min="0" max="1000" value="0" />
+      <span id="miniDur">0:00</span>
+    </div>
+    <div class="mini-ctrls">
+      <button id="miniFavBtn" class="mini-ctrl-btn" onclick="toggleCurrentFav()" title="Быстрое избранное">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </button>
+      <button class="mini-ctrl-btn" onclick="playStep(-1)" title="Предыдущий трек">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button id="miniPlayBtn" class="mini-play-btn" onclick="togglePlay()" title="Пауза / Старт">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="mini-ctrl-btn" onclick="playStep(1)" title="Следующий трек">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+      <button class="mini-ctrl-btn stop" onclick="stopAllSounds()" title="Остановить">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- GAME HUD OVERLAY SHELL (v1 style: clean glass pill + smooth wave + floating shadow lyric) -->
+  <div id="hudShell" class="hud-shell hide" ondblclick="exitCompactMode()" oncontextmenu="openHudMenu(event)">
+    <div id="hudPill" class="hud-pill">
+      <img id="hudCov" class="hud-cov" alt="" />
+      <div class="hud-body">
+        <div class="hud-head">
+          <div id="hudTitle" class="hud-title">Ничего не играет</div>
+          <div id="hudTime" class="hud-time"></div>
+        </div>
+        <canvas id="hudWave" class="hud-wave" width="244" height="18"></canvas>
+      </div>
+    </div>
+    <div id="hudLyric" class="hud-lyric hide"></div>
+    <div id="hudMenu" class="hud-menu hide">
+      <button onclick="toggleHudLyrics()"><span id="hudMenuLyrTxt">✓ Показывать караоке</span></button>
+      <div style="display:flex;gap:4px;padding:2px 4px">
+        <button style="flex:1;text-align:center" onclick="stepCompactScale('hud', -10)">− Меньше</button>
+        <button style="flex:1;text-align:center" onclick="stepCompactScale('hud', 10)">+ Больше</button>
+      </div>
+      <button onclick="exitCompactMode()">Выйти из игрового режима</button>
+    </div>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="modal hide">
+    <div class="modal-card">
+      <h2 id="authTitle">Вход в Sunclo</h2>
+      <div class="auth-tabs">
+        <button id="tabLogin" class="btn sec active" onclick="setAuthMode('login')">Вход</button>
+        <button id="tabReg" class="btn sec" onclick="setAuthMode('reg')">Регистрация</button>
+      </div>
+      <input id="aUser" class="inp" placeholder="Логин или Email" />
+      <div id="aEmailRow" class="card-row hide" style="margin:0">
+        <input id="aEmail" class="inp" placeholder="Email" />
+        <button class="btn sec" onclick="sendCode()">Код</button>
+      </div>
+      <input id="aCode" class="inp hide" placeholder="Код из письма (6 цифр)" maxlength="6" />
+      <input id="aPass" class="inp" type="password" placeholder="Пароль" />
+      <div id="aMsg" class="msg"></div>
+      <button class="btn primary" onclick="submitAuth()">Продолжить</button>
+      <button class="btn sec" onclick="closeModal('authModal')">Отмена</button>
+    </div>
+  </div>
+
+  <!-- CREATE / IMPORT PLAYLIST MODAL -->
+  <div id="createPlModal" class="modal hide">
+    <div class="modal-card">
+      <h2>Новый плейлист</h2>
+      <input id="newPlName" class="inp" placeholder="Название плейлиста..." onkeydown="if(event.key==='Enter')submitCreatePlaylist()" />
+      <div class="muted" style="font-size:12px;margin-top:4px">Необязательно: вставьте ссылку Spotify / Яндекс / YouTube для импорта</div>
+      <input id="newPlUrl" class="inp" placeholder="https://open.spotify.com/playlist/..." />
+      <div id="newPlMsg" class="msg"></div>
+      <div class="auth-tabs" style="margin-top:4px">
+        <button class="btn sec" onclick="closeModal('createPlModal')">Отмена</button>
+        <button id="newPlSubmitBtn" class="btn primary" onclick="submitCreatePlaylist()">Создать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RENAME PLAYLIST MODAL -->
+  <div id="renamePlModal" class="modal hide">
+    <div class="modal-card">
+      <h2>Переименовать плейлист</h2>
+      <input id="renamePlInp" class="inp" placeholder="Новое название..." onkeydown="if(event.key==='Enter')submitRenamePlaylist()" />
+      <div class="auth-tabs" style="margin-top:4px">
+        <button class="btn sec" onclick="closeModal('renamePlModal')">Отмена</button>
+        <button class="btn primary" onclick="submitRenamePlaylist()">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD TO PLAYLIST MODAL -->
+  <div id="plPickModal" class="modal hide">
+    <div class="modal-card">
+      <h2>Добавить в плейлист</h2>
+      <div id="plPickList" class="pick-list"></div>
+      <button class="btn sec" onclick="closeModal('plPickModal')">Закрыть</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Двойной потоковый движок: основной + скрытый предзагрузчик следующего трека -->
+  <audio id="audMain" preload="auto" crossorigin="anonymous"></audio>
+  <audio id="audPreload" preload="auto" crossorigin="anonymous"></audio>
+
+  <script src="app.js"></script>
+</body>
+</html>
