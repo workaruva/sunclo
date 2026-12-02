@@ -1,54 +1,28 @@
-# Sunclo
+# Sunclo 2.0 (Rust + Tauri v2)
 
-<p align="center">
-  <b>Музыкальный плеер, чарты, караоке и саундборд для Windows, Linux, iOS и Android</b>
-</p>
+Лёгкий и быстрый музыкальный плеер + **SoundPad** для ПК (Windows, Linux Debian) и телефонов (Android / iOS).
 
-<p align="center">
-  <a href="https://music.satanicvpn.xyz/download">Скачать Sunclo</a> ·
-  <a href="https://music.satanicvpn.xyz/app">Веб-версия (iOS / Android)</a> ·
-  <a href="https://t.me/sunclo_music">Telegram-канал</a>
-</p>
+- **Сайт и скачивание:** https://music.satanicvpn.xyz/download
+- **Веб-версия / Мобильное приложение:** https://music.satanicvpn.xyz/app
+- **Telegram-канал:** https://t.me/sunclo_music
 
-![Интерфейс Sunclo](assets/preview.png)
+## Возможности Sunclo 2.0
+- **Ядро на Rust (~3.5 МБ):** мгновенный запуск, низкое потребление памяти, нативный интерфейс.
+- **Офлайн-кэш треков (0.01 сек):** прослушанные треки сохраняются локально на диске ПК и в памяти телефона — повторный запуск мгновенный, работает без интернета.
+- **Мульти-поиск:** одновременный поиск по **Deezer + SoundCloud + YouTube** (официальные релизы, андеграунд, ремиксы, фонк-эдиты).
+- **SoundPad + VB-Cable:** локальные звуки с сохранением на диск, глобальными хоткеями и выводом во 2-е аудиоустройство (Discord).
+- **Игровой HUD и Мини-плеер:** компактный оверлей поверх игр с плавной волной, живым LRC-караоке, линиями выравнивания и живым предпросмотром размера в Настройках.
+- **Глобальные хоткеи поверх игр**, **иконка в системном трее**, **6 тем оформления**, **5-полосный эквалайзер**, **нативный Discord Rich Presence**, **общие плейлисты с друзьями**.
+- **Linux Debian Legacy:** специальная сборка на базе Debian 12 (Bookworm, glibc 2.36) без инструкций SSE4.1, SSE4.2, AVX и AVX2 для старых процессоров x86-64.
 
-## Возможности
-- **Чарты и «Моя Волна · Для тебя»** — Топ России, мировой топ, Фонк, Электроника и персональные рекомендации.
-- **Все платформы в одном аккаунте** — Windows, Linux, iOS и Android (PWA) с автоматической синхронизацией плейлистов, любимых треков, статистики прослушивания и аватарок.
-- **Локалка и саундборд** — свои MP3/WAV, глобальные горячие клавиши и вывод на 2-е аудиоустройство (например, VB-Cable для Discord и игр).
-- **Игровой HUD и караоке** — компактный оверлей поверх игр и синхронизированный текст песни (LRC) на ПК и телефонах.
-- **Страница песни** — клик по обложке или названию открывает выдвижную панель с большой обложкой, информацией и текстом.
-- **Друзья и общие плейлисты** — собирайте плейлисты вместе с друзьями.
-- **Discord Rich Presence** — отображение текущего трека, обложки и таймлайна в Discord.
-
-## Запуск из исходников
-
-Требуется **Python 3.11+**:
-
+## Сборка из исходников
 ```bash
-git clone https://github.com/workaruva/sunclo.git
-cd sunclo
-pip install -r requirements.txt
-python soundboard.py
+cd sunclo_v2/src-tauri
+cargo build --release
 ```
 
-## Сборка исполняемого файла
-
-### Windows (`Sunclo.exe`)
-```powershell
-pip install pyinstaller
-python -m PyInstaller --noconfirm --clean --noupx --onefile --windowed --name Sunclo --icon app_icon.ico --version-file version_info.txt soundboard.py
-```
-
-### Linux (`Sunclo-linux`)
+Для старых процессоров на Debian (без SSE4.1 / SSE4.2 / AVX2):
 ```bash
-pip install pyinstaller
-pyinstaller --noconfirm --clean --onefile --windowed --name Sunclo-linux \
-  --hidden-import=spotify_ui --hidden-import=cloud_client --hidden-import=stats_store \
-  --hidden-import=yt_dlp --hidden-import=pygame soundboard.py
+cd sunclo_v2/src-tauri
+RUSTFLAGS="-C target-cpu=x86-64 -C target-feature=-sse4.1,-sse4.2,-avx,-avx2" cargo build --release
 ```
-
-Готовые сборки также создаются автоматически через **GitHub Actions** (см. `.github/workflows/build.yml`).
-
-## Лицензия
-Проект распространяется под лицензией **GNU General Public License v3.0 (GPL-3.0)** — подробнее в файле [LICENSE](LICENSE).
