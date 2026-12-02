@@ -211,18 +211,22 @@ async fn start_compact_drag(
         let ms = m.size();
         let guides = match app.get_webview_window("guides") {
             Some(w) => Some(w),
-            None => WebviewWindowBuilder::new(&app, "guides", WebviewUrl::App("guides.html".into()))
-                .title("Sunclo Guides")
-                .decorations(false)
-                .transparent(true)
-                .shadow(false)
-                .always_on_top(true)
-                .skip_taskbar(true)
-                .resizable(false)
-                .focused(false)
-                .visible(false)
-                .build()
-                .ok(),
+            None => {
+                let mut builder = WebviewWindowBuilder::new(&app, "guides", WebviewUrl::App("guides.html".into()))
+                    .title("Sunclo Guides")
+                    .decorations(false)
+                    .transparent(true)
+                    .always_on_top(true)
+                    .skip_taskbar(true)
+                    .resizable(false)
+                    .focused(false)
+                    .visible(false);
+                #[cfg(not(target_os = "linux"))]
+                {
+                    builder = builder.shadow(false);
+                }
+                builder.build().ok()
+            }
         };
         if let Some(g) = guides {
             let _ = g.set_ignore_cursor_events(true);
