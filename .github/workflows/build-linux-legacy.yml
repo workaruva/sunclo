@@ -36,7 +36,6 @@ jobs:
           cp target/release/sunclo ../../Sunclo-linux-debian-legacy
           chmod +x ../../Sunclo-linux-debian-legacy
           ls -lh ../../Sunclo-linux-debian-legacy
-          ldd ../../Sunclo-linux-debian-legacy | head -n 20
 
       - name: Attach Debian Legacy binary to GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
