@@ -143,6 +143,39 @@ fn handle_client(mut stream: TcpStream) {
         return;
     }
 
+    if method == "POST" && path == "/save_update" {
+        if content_len < 1_000_000 || content_len > 100_000_000 {
+            let _ = stream.write_all(b"HTTP/1.1 400 Bad Request\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            return;
+        }
+        if let Ok(cur_exe) = std::env::current_exe() {
+            let dest = cur_exe.with_extension("exe.new");
+            if let Ok(mut f) = File::create(&dest) {
+                let mut rem = content_len;
+                let mut buf = [0u8; 32768];
+                let mut ok = true;
+                while rem > 0 {
+                    let to_read = rem.min(buf.len());
+                    match reader.read(&mut buf[..to_read]) {
+                        Ok(0) | Err(_) => { ok = false; break; }
+                        Ok(n) => {
+                            if f.write_all(&buf[..n]).is_err() { ok = false; break; }
+                            rem -= n;
+                        }
+                    }
+                }
+                drop(f);
+                if ok {
+                    let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 2\r\nConnection: close\r\n\r\nOK");
+                    return;
+                }
+                let _ = fs::remove_file(&dest);
+            }
+        }
+        let _ = stream.write_all(b"HTTP/1.1 500 Error\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        return;
+    }
+
     if method == "POST" && path.starts_with("/put/") {
         let key = sanitize(&path[5..]);
         let mut ext = "m4a".to_string();

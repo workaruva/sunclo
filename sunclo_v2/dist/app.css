@@ -106,11 +106,41 @@ input { user-select: text; }
   background: rgba(56,189,248,.14); color: var(--acc); border: 1px solid rgba(56,189,248,.28);
 }
 .search-bar {
+  position: relative;
   display: flex; align-items: center; gap: 8px;
   width: 340px; padding: 7px 14px; border-radius: 999px;
   background: var(--card); border: 1px solid var(--bdr);
   color: var(--mut); transition: border-color .18s;
 }
+.search-hist {
+  position: absolute; top: calc(100% + 8px); left: 0; right: 0; z-index: 60;
+  background: var(--surf); border: 1px solid var(--bdr); border-radius: 14px;
+  padding: 6px; box-shadow: 0 14px 36px rgba(0,0,0,.65);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.sh-hdr { font-size: 11px; font-weight: 700; color: var(--mut); padding: 4px 8px 6px; text-transform: uppercase; letter-spacing: .5px; }
+.sh-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 10px; border-radius: 9px; cursor: pointer; color: #E2E8F0; font-size: 13px;
+}
+.sh-item:hover { background: var(--card-h); color: #fff; }
+.sh-del { background: none; border: none; color: var(--mut); cursor: pointer; padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+.sh-del:hover { color: #FDA4AF; background: rgba(244,63,94,.16); }
+
+/* Clickable Artists & Collab pill */
+.art-link { color: inherit; text-decoration: none; cursor: pointer; transition: color .14s; }
+.art-link:hover { color: var(--acc); text-decoration: underline; }
+.collab-pill {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 6px;
+  padding: 3px 10px; border-radius: 999px; border: 1px solid var(--bdr);
+  background: var(--acc-soft); color: var(--acc); font-size: 11.5px; font-weight: 700;
+  cursor: pointer; transition: background .14s, border-color .14s;
+}
+.collab-pill:hover { border-color: var(--acc); background: rgba(56,189,248,.24); }
+.stat-box.clickable { cursor: pointer; transition: border-color .15s, background .15s, transform .12s; }
+.stat-box.clickable:hover { border-color: var(--acc); background: var(--card); transform: translateY(-2px); }
+.fav-stat-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.fav-stat-cov { width: 46px; height: 46px; border-radius: 9px; object-fit: cover; background: var(--card); flex-shrink: 0; }
 .search-bar:focus-within { border-color: var(--acc); color: #fff; }
 .search-bar input {
   flex: 1; background: none; border: none; outline: none; color: #fff; font-size: 13.5px;

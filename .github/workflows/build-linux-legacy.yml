@@ -10,13 +10,36 @@ permissions:
   contents: write
 
 jobs:
+  windows-msvc:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable (MSVC)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Sunclo 2.0.1 Windows (native MSVC)
+        working-directory: sunclo_v2/src-tauri
+        run: |
+          cargo build --release
+          Copy-Item target/release/sunclo.exe ../../Sunclo.exe -Force
+          Get-Item ../../Sunclo.exe | Select-Object Name, Length
+
+      - name: Attach Windows MSVC binary to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Sunclo.exe
+          generate_release_notes: true
+
   linux-debian-legacy:
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Tauri v2 Linux dependencies (glibc 2.35 — compatible with Debian 12/13 & Ubuntu 22+)
+      - name: Install Tauri v2 Linux dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -26,12 +49,11 @@ jobs:
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Build Sunclo 2.0 Debian Legacy (baseline x86-64, no SSE4.1/4.2/AVX/AVX2)
+      - name: Build Sunclo 2.0.1 Debian Legacy (baseline x86-64, no SSE4.1/4.2/AVX/AVX2)
         working-directory: sunclo_v2/src-tauri
         env:
           RUSTFLAGS: "-C target-cpu=x86-64 -C target-feature=-sse4.1,-sse4.2,-avx,-avx2"
         run: |
-          rm -f Cargo.lock
           cargo build --release
           cp target/release/sunclo ../../Sunclo-linux-debian-legacy
           chmod +x ../../Sunclo-linux-debian-legacy

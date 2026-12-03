@@ -29,7 +29,8 @@
         </button>
         <div class="search-bar">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          <input id="globalSearch" type="text" placeholder="Что хочешь послушать?" autocomplete="off" />
+          <input id="globalSearch" type="text" placeholder="Что хочешь послушать?" autocomplete="off" onfocus="showSearchHistory()" onclick="showSearchHistory()" />
+          <div id="searchHistDrop" class="search-hist hide"></div>
         </div>
       </div>
 
@@ -237,6 +238,10 @@
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--bdr)">
                 <span id="cacheStatsLbl" class="muted" style="font-size:12.5px">Офлайн-кэш ПК: 0 треков · 0 МБ</span>
                 <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="clearLocalTrackCache()">Очистить кэш</button>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--bdr)">
+                <span id="appVerLbl" class="muted" style="font-size:12.5px">Версия Sunclo 2.0.1 (Rust)</span>
+                <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="checkAppUpdate(true)">Проверить обновления</button>
               </div>
             </div>
           </div>
@@ -534,6 +539,24 @@
       <div class="auth-tabs" style="margin-top:4px">
         <button class="btn sec" onclick="closeModal('createPlModal')">Отмена</button>
         <button id="newPlSubmitBtn" class="btn primary" onclick="submitCreatePlaylist()">Создать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTO-UPDATE MODAL -->
+  <div id="updateModal" class="modal hide">
+    <div class="modal-card">
+      <h2 id="updTitle">Доступно обновление Sunclo</h2>
+      <div id="updBody" class="muted" style="font-size:13px;line-height:1.5;max-height:140px;overflow-y:auto"></div>
+      <div id="updProgWrap" class="hide" style="margin-top:6px">
+        <div style="height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden">
+          <div id="updProgBar" style="width:0%;height:100%;background:var(--acc);transition:width .15s"></div>
+        </div>
+        <div id="updProgTxt" class="muted" style="font-size:12px;text-align:center;margin-top:6px">Скачиваем обновление...</div>
+      </div>
+      <div class="auth-tabs" style="margin-top:6px">
+        <button class="btn sec" onclick="closeModal('updateModal')">Позже</button>
+        <button id="updInstallBtn" class="btn primary" onclick="installAppUpdate()">Обновить сейчас</button>
       </div>
     </div>
   </div>

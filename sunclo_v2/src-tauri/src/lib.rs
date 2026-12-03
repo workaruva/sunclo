@@ -45,7 +45,35 @@ const SNAP_RATIOS: [f64; 5] = [0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75];
 
 #[tauri::command]
 fn get_app_version() -> &'static str {
-    "2.0.0"
+    "2.0.1"
+}
+
+#[tauri::command]
+fn apply_self_update(app: AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        let cur = std::env::current_exe().map_err(|e| e.to_string())?;
+        let new_exe = cur.with_extension("exe.new");
+        let old_exe = cur.with_extension("exe.old");
+        if !new_exe.is_file() {
+            return Err("Файл обновления не найден".into());
+        }
+        // Windows разрешает переименовать запущенный .exe напрямую — без cmd.exe и без скриптов!
+        let _ = std::fs::remove_file(&old_exe);
+        std::fs::rename(&cur, &old_exe).map_err(|e| e.to_string())?;
+        if let Err(e) = std::fs::rename(&new_exe, &cur) {
+            let _ = std::fs::rename(&old_exe, &cur);
+            return Err(e.to_string());
+        }
+        let _ = std::process::Command::new(&cur).spawn();
+        app.exit(0);
+        Ok(())
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = app;
+        Err("Автообновление поддерживается на Windows".into())
+    }
 }
 
 #[tauri::command]
@@ -294,8 +322,8 @@ fn open_external(url: String) {
     }
     #[cfg(target_os = "windows")]
     {
-        let _ = std::process::Command::new("cmd")
-            .args(["/C", "start", "", &url])
+        let _ = std::process::Command::new("explorer.exe")
+            .arg(&url)
             .spawn();
     }
     #[cfg(target_os = "linux")]
@@ -306,6 +334,25 @@ fn open_external(url: String) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Single-instance lock: если Sunclo уже запущен (в трее или свёрнут),
+    // повторный запуск .exe просто поднимает существующее окно на передний план!
+    let single_instance_listener = match std::net::TcpListener::bind("127.0.0.1:47921") {
+        Ok(l) => Some(l),
+        Err(_) => {
+            if let Ok(mut s) = std::net::TcpStream::connect("127.0.0.1:47921") {
+                use std::io::Write;
+                let _ = s.write_all(b"SHOW");
+                let _ = s.flush();
+            }
+            return;
+        }
+    };
+
+    #[cfg(target_os = "windows")]
+    if let Ok(cur) = std::env::current_exe() {
+        let _ = std::fs::remove_file(cur.with_extension("exe.old"));
+    }
+
     let compact_state = Arc::new(CompactState::default());
     let cst_for_events = compact_state.clone();
 
@@ -315,6 +362,7 @@ pub fn run() {
         .manage(compact_state)
         .invoke_handler(tauri::generate_handler![
             get_app_version,
+            apply_self_update,
             win_minimize,
             win_toggle_maximize,
             win_close,
@@ -388,8 +436,22 @@ pub fn run() {
                 _ => {}
             }
         })
-        .setup(|app| {
+        .setup(move |app| {
             app.manage(GlobalHotkeys::new(app.handle().clone()));
+
+            if let Some(listener) = single_instance_listener {
+                let app_si = app.handle().clone();
+                std::thread::spawn(move || {
+                    for stream in listener.incoming().flatten() {
+                        drop(stream);
+                        if let Some(w) = app_si.get_webview_window("main") {
+                            let _ = w.unminimize();
+                            let _ = w.show();
+                            let _ = w.set_focus();
+                        }
+                    }
+                });
+            }
 
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.set_title("Sunclo");

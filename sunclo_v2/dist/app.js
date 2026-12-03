@@ -64,8 +64,48 @@ function fmtTime(s) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 function fmtMins(sec) {
-  const m = Math.round((sec || 0) / 60);
+  sec = Math.max(0, Number(sec || 0));
+  if (sec > 0 && sec < 60) return `${Math.round(sec)} сек`;
+  const m = Math.round(sec / 60);
   return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${m} мин`;
+}
+function parseArtists(str) {
+  if (!str) return [];
+  const raw = String(str)
+    .replace(/\s+(?:feat\.?|ft\.?|featuring)\s+/gi, ",")
+    .replace(/\s*[&,×]\s*/g, ",")
+    .replace(/\s+x\s+/gi, ",");
+  const out = [];
+  for (const part of raw.split(",")) {
+    const clean = part.trim();
+    if (clean && !out.some((x) => x.toLowerCase() === clean.toLowerCase())) out.push(clean);
+  }
+  return out;
+}
+function openArtistPage(name) {
+  if (!name) return;
+  toggleDrawer(false);
+  openChart("artist:" + encodeURIComponent(name), name);
+}
+function openCollabTracks(artistStr) {
+  const list = parseArtists(artistStr);
+  if (!list.length) return;
+  toggleDrawer(false);
+  const q = list.join(" ");
+  openChart(encodeURIComponent(q), "Совместные: " + list.join(" & "));
+}
+function renderArtistLinksHtml(artistStr, showCollab = false) {
+  const list = parseArtists(artistStr);
+  if (!list.length) return escHtml(artistStr || "Sunclo");
+  const links = list.map((a) => {
+    const esc = a.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    return `<span class="art-link" onclick="event.stopPropagation();openArtistPage('${esc}')">${escHtml(a)}</span>`;
+  }).join(", ");
+  if (showCollab && list.length >= 2) {
+    const escAll = String(artistStr || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    return `<div>${links}</div><button class="collab-pill" onclick="event.stopPropagation();openCollabTracks('${escAll}')">Совместные треки →</button>`;
+  }
+  return links;
 }
 function toast(msg) {
   const el = document.getElementById("toast");
@@ -241,15 +281,19 @@ function renderSidebar() {
       <div class="sb-meta"><div class="sb-t">Любимые треки</div><div class="sb-s">${favs.length} треков</div></div>
     </div>`;
 
-  pls.forEach((nm) => {
+  const missingPlCovers = [];
+  pls.forEach((nm, idx) => {
     const plPads = pads.filter((p) => (p.playlists || []).includes(nm));
     const cnt = plPads.length;
     const cov = plPads.find((p) => p.cover_url)?.cover_url;
     const icoHtml = cov ? `<img src="${absUrl(cov)}" loading="lazy" alt="">` : noteIco;
+    if (!cov && plPads.length) {
+      missingPlCovers.push({ domId: `sb-pl-ico-${idx}`, pad: plPads[0] });
+    }
     const esc = nm.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
     html += `
       <div class="sb-item" onclick="openUserPlaylist('${esc}')">
-        <div class="sb-ico">${icoHtml}</div>
+        <div id="sb-pl-ico-${idx}" class="sb-ico">${icoHtml}</div>
         <div class="sb-meta"><div class="sb-t">${escHtml(nm)}</div><div class="sb-s">Плейлист · ${cnt}</div></div>
       </div>`;
   });
@@ -264,6 +308,17 @@ function renderSidebar() {
   });
 
   el.innerHTML = html;
+
+  // Автоподгрузка недостающих обложек плейлистов в Медиатеке
+  if (missingPlCovers.length) {
+    missingPlCovers.slice(0, 12).forEach(async ({ domId, pad }) => {
+      const u = await fetchTrackCover(pad.name, pad.artist);
+      if (!u) return;
+      pad.cover_url = u;
+      const box = document.getElementById(domId);
+      if (box) box.innerHTML = `<img src="${absUrl(u)}" loading="lazy" alt="">`;
+    });
+  }
 }
 
 function createPlaylist() {
@@ -624,17 +679,62 @@ function playAllCurrent() {
   if (QUEUE.length) playIdx(0);
 }
 
-// Живой поиск в шапке
-document.getElementById("globalSearch").addEventListener("keydown", async (e) => {
-  if (e.key !== "Enter") return;
-  const q = e.target.value.trim();
+// Живой поиск в шапке + история последних 5 поисков
+function getSearchHistory() {
+  try { return JSON.parse(localStorage.getItem("sunclo2_search_hist") || "[]").slice(0, 5); }
+  catch (e) { return []; }
+}
+function saveSearchHistory(q) {
+  q = (q || "").trim();
   if (!q) return;
+  let arr = getSearchHistory().filter((x) => x.toLowerCase() !== q.toLowerCase());
+  arr.unshift(q);
+  localStorage.setItem("sunclo2_search_hist", JSON.stringify(arr.slice(0, 5)));
+}
+function removeSearchHistory(q) {
+  const arr = getSearchHistory().filter((x) => x !== q);
+  localStorage.setItem("sunclo2_search_hist", JSON.stringify(arr));
+  showSearchHistory();
+}
+function hideSearchHistory() {
+  const drop = document.getElementById("searchHistDrop");
+  if (drop) drop.classList.add("hide");
+}
+function showSearchHistory() {
+  const drop = document.getElementById("searchHistDrop");
+  if (!drop) return;
+  const arr = getSearchHistory();
+  if (!arr.length) { drop.classList.add("hide"); return; }
+  drop.innerHTML = '<div class="sh-hdr">Недавние поиски</div>' + arr.map((q) => {
+    const esc = q.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    return `<div class="sh-item" onmousedown="event.preventDefault();runGlobalSearch('${esc}')">
+      <span>${escHtml(q)}</span>
+      <button class="sh-del" onmousedown="event.preventDefault();event.stopPropagation();removeSearchHistory('${esc}')">✕</button>
+    </div>`;
+  }).join("");
+  drop.classList.remove("hide");
+}
+async function runGlobalSearch(q) {
+  q = (q || "").trim();
+  if (!q) return;
+  const inp = document.getElementById("globalSearch");
+  if (inp) inp.value = q;
+  hideSearchHistory();
+  saveSearchHistory(q);
   nav("list");
   document.getElementById("listTitle").textContent = `Поиск: ${q}`;
-  document.getElementById("listSub").textContent = "Ищем треки...";
+  document.getElementById("listSub").textContent = "Ищем треки в Deezer, SoundCloud и YouTube...";
   document.getElementById("listTracks").innerHTML = "";
   const d = await fetch(API + "/api/charts/" + encodeURIComponent(q)).then((r) => r.json()).catch(() => ({ tracks: [] }));
   showTrackList(`Поиск: ${q}`, `Найдено: ${(d.tracks || []).length} · листайте вниз`, d.tracks || [], q);
+}
+document.getElementById("globalSearch").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { hideSearchHistory(); return; }
+  if (e.key !== "Enter") return;
+  runGlobalSearch(e.target.value);
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".search-bar")) hideSearchHistory();
 });
 
 // --- МГНОВЕННЫЙ ПОТОКОВЫЙ ДВИЖОК + ОФЛАЙН-КЭШ НА ДИСКЕ ПК (0.01с) ---
@@ -855,7 +955,7 @@ function playIdx(i) {
   document.getElementById("pbArt").textContent = (t.artist || "Sunclo") + " · Буферизация...";
   document.getElementById("drCov").src = cov;
   document.getElementById("drTitle").textContent = t.title || "Трек";
-  document.getElementById("drArt").textContent = t.artist || "Sunclo";
+  document.getElementById("drArt").innerHTML = renderArtistLinksHtml(t.artist || "Sunclo", true);
   syncCompactTrackUI(t, cov);
   recordHistory(t);
   updateFavBtn();
@@ -879,7 +979,7 @@ function playIdx(i) {
   activeAudio.volume = vol;
 
   activeAudio.play().then(() => {
-    document.getElementById("pbArt").textContent = t.artist || "Sunclo";
+    document.getElementById("pbArt").innerHTML = renderArtistLinksHtml(t.artist || "Sunclo", false);
     setPlayStateUI(true);
     if (EQ_GAINS.some((g) => g !== 0)) ensureEqConnected();
     if (DRAWER_TAB === "queue") renderQueueDrawer();
@@ -1130,19 +1230,30 @@ async function addToPl(plName) {
 function sumDaily(daily, days) {
   if (!daily) return 0;
   const now = new Date();
+  const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const utcToday = now.toISOString().slice(0, 10);
+  if (days === 1) {
+    if (localToday === utcToday) return Number(daily[localToday] || 0);
+    return Number(daily[localToday] || 0) + Number(daily[utcToday] || 0);
+  }
   let total = 0;
   for (const [k, v] of Object.entries(daily)) {
     const val = Number(v || 0);
     if (!days) { total += val; continue; }
     const diff = (now - new Date(k + "T00:00:00")) / 86400000;
-    if (diff >= -1 && diff < days) total += val;
+    if (diff >= -1.5 && diff < days + 0.5) total += val;
   }
   return total;
+}
+function openFavTrackAndDrawer(title, artist, cov) {
+  playSingle(title, artist, cov);
+  toggleDrawer(true);
 }
 async function openProfile() {
   nav("profile");
   const box = document.getElementById("profBody");
   box.innerHTML = '<div class="muted">Загрузка статистики...</div>';
+  flushListenStats();
   await fetchSyncState();
   const st = SYNC_PAYLOAD.profile_stats || {};
   const daily = st.daily_seconds || {};
@@ -1150,6 +1261,12 @@ async function openProfile() {
   const arts = Object.values(st.all_artists || {}).sort((a, b) => (b.seconds || 0) - (a.seconds || 0)).slice(0, 5);
   const nick = st.nickname || NICK || USER || "Пользователь";
   const avInner = AVATAR_URL ? `<img src="${absUrl(AVATAR_URL)}" alt="">` : nick[0].toUpperCase();
+  const favTr = tracks[0] || null;
+  const favArt = arts[0] || null;
+  const favTrTitleEsc = favTr ? (favTr.title || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'") : "";
+  const favTrArtEsc = favTr ? (favTr.artist || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'") : "";
+  const favTrCov = favTr && favTr.cover_url ? absUrl(favTr.cover_url) : "";
+  const favArtEsc = favArt ? (favArt.name || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'") : "";
 
   box.innerHTML = `
     <div class="prof-card">
@@ -1168,18 +1285,36 @@ async function openProfile() {
       <div class="stat-box"><div class="stat-v">${fmtMins(sumDaily(daily, 7))}</div><div class="stat-l">За неделю</div></div>
       <div class="stat-box"><div class="stat-v">${fmtMins(sumDaily(daily, 30))}</div><div class="stat-l">За месяц</div></div>
       <div class="stat-box"><div class="stat-v">${fmtMins(sumDaily(daily, 0))}</div><div class="stat-l">Всего</div></div>
-      <div class="stat-box span2"><div class="stat-v">${escHtml(tracks[0]?.title || "—")}</div><div class="stat-l">Любимый трек</div></div>
-      <div class="stat-box span2"><div class="stat-v">${escHtml(arts[0]?.name || "—")}</div><div class="stat-l">Любимый исполнитель</div></div>
+      <div class="stat-box span2 ${favTr ? "clickable" : ""}" ${favTr ? `onclick="openFavTrackAndDrawer('${favTrTitleEsc}','${favTrArtEsc}','${favTrCov}')"` : ""}>
+        <div class="fav-stat-row">
+          <img id="favTrCov" class="fav-stat-cov" src="${favTrCov || DEFAULT_COV}" alt="" />
+          <div style="min-width:0;flex:1">
+            <div class="stat-v">${escHtml(favTr?.title || "—")}</div>
+            <div class="stat-l">Любимый трек${favTr?.artist ? " · " + escHtml(favTr.artist) : ""}</div>
+          </div>
+        </div>
+      </div>
+      <div class="stat-box span2 ${favArt ? "clickable" : ""}" ${favArt ? `onclick="openArtistPage('${favArtEsc}')"` : ""}>
+        <div class="stat-v">${escHtml(favArt?.name || "—")} ${favArt ? '<span style="color:var(--acc);font-size:15px">→</span>' : ""}</div>
+        <div class="stat-l">Любимый исполнитель · открыть треки</div>
+      </div>
     </div>
     <h3 class="sub-h">Топ треков</h3>
     <div class="track-list">
       ${tracks.map((t, i) => `
-        <div class="track-row" onclick="playSingle('${(t.title || "").replace(/'/g, "")}','${(t.artist || "").replace(/'/g, "")}','${t.cover_url || ""}')">
+        <div class="track-row" onclick="openFavTrackAndDrawer('${(t.title || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'")}','${(t.artist || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'")}','${t.cover_url || ""}')">
           <div class="tr-num">${i + 1}</div>
           <img class="tr-cov" src="${t.cover_url ? absUrl(t.cover_url) : DEFAULT_COV}" alt="" />
           <div class="tr-info"><div class="tr-title">${escHtml(t.title)}</div><div class="tr-art">${escHtml(t.artist || "")} · ${fmtMins(t.seconds || 0)}</div></div>
         </div>`).join("") || '<div class="muted">Послушайте треки, чтобы появилась статистика.</div>'}
     </div>`;
+
+  if (favTr && !favTrCov) {
+    fetchTrackCover(favTr.title, favTr.artist).then((u) => {
+      const img = document.getElementById("favTrCov");
+      if (u && img) img.src = u;
+    });
+  }
 }
 function playSingle(title, artist, cov) {
   QUEUE = [{ title, artist, thumbnail: cov ? absUrl(cov) : "", search_query: `${artist} - ${title}` }];
@@ -2114,27 +2249,103 @@ async function createSharedPlaylist() {
   toast(`Создан общий плейлист «${name}»`);
 }
 
-// 10. Автоповтор сети и проверка обновлений
-let UPDATE_URL = "";
+// 10. Автоповтор сети и реальное 1-клик автообновление Sunclo 2.0
+const LOCAL_APP_VERSION = "2.0.1";
+let UPDATE_INFO = null;
 function retryHomeLoad() {
   initHome();
 }
-async function checkAppUpdate() {
+function isNewerVersion(remote, local) {
+  const pa = String(remote || "").replace(/[^0-9.]/g, "").split(".").map(Number);
+  const pb = String(local || "").replace(/[^0-9.]/g, "").split(".").map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const a = pa[i] || 0, b = pb[i] || 0;
+    if (a > b) return true;
+    if (a < b) return false;
+  }
+  return false;
+}
+async function checkAppUpdate(manual = false) {
   try {
+    const ver = (await tauriInvoke("get_app_version")) || LOCAL_APP_VERSION;
+    const lbl = document.getElementById("appVerLbl");
+    if (lbl) lbl.textContent = `Версия Sunclo ${ver} (Rust)`;
     const d = await fetch(API + "/api/version").then((r) => r.json());
-    const srv = String(d.version_v2 || d.v2_version || "").trim();
-    if (srv && srv !== "2.0.0") {
-      UPDATE_URL = d.download_v2_url || d.download_url || "https://t.me/sunclo_music";
+    const srv = String(d.version || "").trim();
+    if (srv && isNewerVersion(srv, ver) && d.has_binary) {
+      UPDATE_INFO = d;
       const pill = document.getElementById("updPill");
       if (pill) {
-        pill.textContent = `Обновление v${srv}`;
+        pill.textContent = `Обновить до v${srv}`;
         pill.classList.remove("hide");
       }
+      openUpdateLink();
+    } else if (manual) {
+      toast(`У вас последняя версия Sunclo ${ver}`);
     }
-  } catch (e) {}
+  } catch (e) {
+    if (manual) toast("Не удалось проверить обновления");
+  }
 }
 function openUpdateLink() {
-  openExternal(UPDATE_URL || "https://t.me/sunclo_music");
+  if (!UPDATE_INFO) { openExternal(API + "/download"); return; }
+  document.getElementById("updTitle").textContent = `Доступна версия Sunclo ${UPDATE_INFO.version}`;
+  document.getElementById("updBody").textContent = UPDATE_INFO.changelog || "Новые функции, улучшения и исправления.";
+  document.getElementById("updProgWrap").classList.add("hide");
+  const btn = document.getElementById("updInstallBtn");
+  btn.disabled = false;
+  btn.textContent = "Обновить сейчас";
+  document.getElementById("updateModal").classList.remove("hide");
+}
+async function installAppUpdate() {
+  if (!UPDATE_INFO) return;
+  if (!CACHE_PORT) { openExternal(API + "/download"); return; }
+  const btn = document.getElementById("updInstallBtn");
+  const wrap = document.getElementById("updProgWrap");
+  const bar = document.getElementById("updProgBar");
+  const txt = document.getElementById("updProgTxt");
+  btn.disabled = true;
+  btn.textContent = "Загрузка...";
+  wrap.classList.remove("hide");
+  bar.style.width = "10%";
+  txt.textContent = "Скачиваем новую версию...";
+  try {
+    const dlUrl = absUrl(UPDATE_INFO.download_url || "/api/download/latest");
+    const resp = await fetch(dlUrl);
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const total = Number(resp.headers.get("content-length") || UPDATE_INFO.size || 0);
+    const reader = resp.body ? resp.body.getReader() : null;
+    let blob;
+    if (reader) {
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.length;
+        if (total > 0) {
+          const pct = Math.min(95, Math.round((received / total) * 95));
+          bar.style.width = pct + "%";
+          txt.textContent = `Скачано ${(received / 1048576).toFixed(1)} / ${(total / 1048576).toFixed(1)} МБ (${pct}%)`;
+        }
+      }
+      blob = new Blob(chunks, { type: "application/octet-stream" });
+    } else {
+      blob = await resp.blob();
+    }
+    bar.style.width = "98%";
+    txt.textContent = "Устанавливаем и перезапускаем Sunclo...";
+    const put = await fetch(`http://127.0.0.1:${CACHE_PORT}/save_update`, { method: "POST", body: blob });
+    if (!put.ok) throw new Error("Не удалось сохранить обновление");
+    bar.style.width = "100%";
+    await tauriInvoke("apply_self_update");
+  } catch (e) {
+    txt.textContent = "Ошибка загрузки — открываю страницу скачивания...";
+    btn.disabled = false;
+    btn.textContent = "Повторить";
+    openExternal(API + "/download");
+  }
 }
 
 // 11. 5-полосный эквалайзер (Web Audio API)
