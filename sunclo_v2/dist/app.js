@@ -54,6 +54,24 @@ function hdrs() {
   if (TOKEN) h["Authorization"] = "Bearer " + TOKEN;
   return h;
 }
+async function fetchJsonRetry(url, opts = {}, retries = 2) {
+  let lastErr = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const ctrl = new AbortController();
+    const tmr = setTimeout(() => ctrl.abort(), 9000);
+    try {
+      const r = await fetch(url, { ...opts, signal: ctrl.signal });
+      clearTimeout(tmr);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } catch (e) {
+      clearTimeout(tmr);
+      lastErr = e;
+      if (attempt < retries) await new Promise((res) => setTimeout(res, 700 * (attempt + 1)));
+    }
+  }
+  throw lastErr || new Error("Network error");
+}
 function absUrl(u) {
   if (!u) return DEFAULT_COV;
   if (u.startsWith("http://") || u.startsWith("https://")) return u;
@@ -470,49 +488,50 @@ async function initHome() {
 
   if (TOKEN) await fetchSyncState();
   else renderSidebar();
-  loadHomeCovers();
 
   try {
-    const ar = await fetch(API + "/api/home/artists").then((r) => r.json());
+    const boot = await fetchJsonRetry(API + "/api/home/bootstrap", {}, 2);
     const netBar = document.getElementById("netRetryBar");
     if (netBar) netBar.classList.add("hide");
     clearTimeout(window._netRetryTmr);
-    const list = ar.artists || [];
+
+    // 1. Обложки кубов (уже пришли в одном ответе!)
+    const covers = boot.cube_covers || {};
+    CUBES.forEach((c) => {
+      const imgs = (covers[c.id] || []).map((u) => absUrl(u));
+      if (imgs.length) {
+        const box = document.getElementById("cube-art-" + c.id);
+        if (box) {
+          box.className = "cube-art-in grid4";
+          box.innerHTML = [0, 1, 2, 3].map((i) => `<img src="${imgs[i % imgs.length]}" loading="lazy" alt="">`).join("");
+        }
+      }
+    });
+
+    // 2. Популярные исполнители (фото уже включены!)
+    const list = boot.artists || [];
     document.getElementById("homeArtists").innerHTML = list.map((a, i) => `
       <div class="art-card" onclick="openChart('artist:${encodeURIComponent(a.name)}','${a.name.replace(/'/g, "")}')">
-        <div id="art-av-${i}" class="art-av" style="background:linear-gradient(135deg,${a.c1},${a.c2})">${a.name[0]}</div>
+        <div id="art-av-${i}" class="art-av" style="background:linear-gradient(135deg,${a.c1},${a.c2})">
+          ${a.photo_url ? `<img src="${absUrl(a.photo_url)}" loading="lazy" alt="">` : a.name[0]}
+        </div>
         <div class="art-name">${escHtml(a.name)}</div>
         <div class="art-tag">${escHtml(a.tag || "")}</div>
       </div>`).join("");
-    list.forEach(async (a, i) => {
-      try {
-        let u = a.photo_url || "";
-        if (!u) {
-          const pr = await fetch(API + "/api/artist_photo?name=" + encodeURIComponent(a.name)).then((r) => r.json());
-          u = pr.photo_url || "";
-        }
-        if (u) {
-          const av = document.getElementById("art-av-" + i);
-          if (av) av.innerHTML = `<img src="${absUrl(u)}" loading="lazy" alt="">`;
-        }
-      } catch (e) {}
-    });
+
+    // 3. Объявления
+    const b = (boot.announcements || []).find((x) => x.kind === "banner");
+    if (b) {
+      document.getElementById("bnTitle").textContent = b.title;
+      document.getElementById("bnBody").textContent = b.body;
+      document.getElementById("bannerBox").classList.remove("hide");
+    }
   } catch (e) {
     const netBar = document.getElementById("netRetryBar");
     if (netBar) netBar.classList.remove("hide");
     clearTimeout(window._netRetryTmr);
     window._netRetryTmr = setTimeout(retryHomeLoad, 4000);
   }
-
-  try {
-    const an = await fetch(API + "/api/announcements").then((r) => r.json());
-    const b = (an.announcements || []).find((x) => x.kind === "banner");
-    if (b) {
-      document.getElementById("bnTitle").textContent = b.title;
-      document.getElementById("bnBody").textContent = b.body;
-      document.getElementById("bannerBox").classList.remove("hide");
-    }
-  } catch (e) {}
 }
 
 // --- Списки треков, поиск, автоподгрузка обложек ---
@@ -2250,7 +2269,7 @@ async function createSharedPlaylist() {
 }
 
 // 10. Автоповтор сети и реальное 1-клик автообновление Sunclo 2.0
-const LOCAL_APP_VERSION = "2.0.1";
+const LOCAL_APP_VERSION = "2.0.2";
 let UPDATE_INFO = null;
 function retryHomeLoad() {
   initHome();

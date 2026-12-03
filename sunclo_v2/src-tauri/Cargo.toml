@@ -1,6 +1,6 @@
 [package]
 name = "sunclo"
-version = "2.0.1"
+version = "2.0.2"
 description = "Sunclo 2.0 — Cross-platform Music Player, Karaoke & Soundboard"
 authors = ["Sunclo"]
 edition = "2021"
