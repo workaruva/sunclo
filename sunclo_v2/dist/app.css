@@ -128,8 +128,8 @@
 html.hud-mode .bg-particles, html.mini-mode .bg-particles { display: none !important; }
 .app { position: relative; z-index: 1; }
 .dr-wave {
-  width: 100%; height: 42px; margin: 4px 0 6px; border-radius: 10px;
-  background: rgba(255, 255, 255, 0.025); border: 1px solid var(--bdr);
+  width: 100%; height: 64px; margin: 6px 0 4px; border-radius: 12px;
+  background: transparent; border: none; display: block;
 }
 .fx-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
 .fx-chip {

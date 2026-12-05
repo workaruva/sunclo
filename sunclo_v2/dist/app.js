@@ -2284,7 +2284,7 @@ async function createSharedPlaylist() {
 }
 
 // 10. Автоповтор сети и реальное 1-клик автообновление Sunclo 2.0
-const LOCAL_APP_VERSION = "2.1.0";
+const LOCAL_APP_VERSION = "2.1.1";
 let UPDATE_INFO = null;
 function retryHomeLoad() {
   initHome();
@@ -2681,7 +2681,7 @@ function toggleBgParticles(on) {
   applyAudioFxToElements();
 
   const ctx = cv.getContext("2d");
-  const N = 135;
+  const N = 220;
   const pts = [];
   for (let i = 0; i < N; i++) {
     const phi = Math.acos(1 - 2 * (i + 0.5) / N);
@@ -2690,11 +2690,15 @@ function toggleBgParticles(on) {
       x: Math.sin(phi) * Math.cos(theta),
       y: Math.sin(phi) * Math.sin(theta),
       z: Math.cos(phi),
-      s: 1.2 + (i % 3) * 0.65,
+      s: 1.1 + (i % 4) * 0.55,
+      ring: i % 9 === 0,
     });
   }
   const freqBuf = new Uint8Array(64);
+  const smoothWave = new Float32Array(33);
   let ang = 0;
+  let tilt = 0;
+  let smoothBass = 0;
 
   function resize() {
     cv.width = window.innerWidth;
@@ -2707,64 +2711,138 @@ function toggleBgParticles(on) {
     requestAnimationFrame(frame);
     if (document.documentElement.classList.contains("hud-mode") || document.documentElement.classList.contains("mini-mode")) return;
 
-    let bass = 0;
+    const playing = document.body.classList.contains("is-playing");
+    const nowT = Date.now() * 0.001;
+    let rawBass = 0;
     if (eqAnalyser) {
       eqAnalyser.getByteFrequencyData(freqBuf);
-      for (let i = 0; i < 8; i++) bass += freqBuf[i];
-      bass = (bass / (8 * 255));
-    } else if (document.body.classList.contains("is-playing")) {
-      bass = 0.22 + 0.14 * Math.sin(Date.now() * 0.006);
+      for (let i = 0; i < 8; i++) rawBass += freqBuf[i];
+      rawBass = rawBass / (8 * 255);
+    } else if (playing) {
+      rawBass = 0.28 + 0.18 * Math.pow(0.5 + 0.5 * Math.sin(nowT * 5.2), 2);
     }
+    smoothBass += (rawBass - smoothBass) * 0.16;
 
-    // 1. Draw subtle 3D breathing particle sphere on background
+    // 1. Deep atmospheric 3D breathing particle sphere + subtle nebula glow
     if (BG_PARTICLES_ON) {
       const w = cv.width, h = cv.height;
       ctx.clearRect(0, 0, w, h);
-      ang += 0.0024 + bass * 0.008;
-      const ca = Math.cos(ang), sa = Math.sin(ang);
-      const R = Math.min(w, h) * (0.28 + bass * 0.065);
       const cx = w * 0.52, cy = h * 0.48;
+      const R = Math.min(w, h) * (0.30 + smoothBass * 0.085);
+
+      // Subtle glowing core behind the sphere
+      const nebula = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R * 1.45);
+      nebula.addColorStop(0, `rgba(125,211,252,${(0.06 + smoothBass * 0.09).toFixed(3)})`);
+      nebula.addColorStop(0.5, `rgba(196,181,253,${(0.035 + smoothBass * 0.06).toFixed(3)})`);
+      nebula.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = nebula;
+      ctx.fillRect(0, 0, w, h);
+
+      ang += 0.0022 + smoothBass * 0.0075;
+      tilt = Math.sin(nowT * 0.25) * 0.28;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const ct = Math.cos(tilt), st = Math.sin(tilt);
+
       for (let i = 0; i < N; i++) {
         const p = pts[i];
         const rx = p.x * ca - p.z * sa;
-        const rz = p.x * sa + p.z * ca;
-        const persp = 2.4 / (2.4 - rz * 0.85);
-        const sx = cx + rx * R * persp;
-        const sy = cy + p.y * R * persp;
-        const alpha = Math.max(0.05, Math.min(0.55, (rz + 1.2) * 0.24 + bass * 0.18));
-        ctx.fillStyle = (i % 4 === 0) ? `rgba(244,174,224,${alpha.toFixed(2)})` : `rgba(125,211,252,${alpha.toFixed(2)})`;
+        const rz0 = p.x * sa + p.z * ca;
+        const ry = p.y * ct - rz0 * st;
+        const rz = p.y * st + rz0 * ct;
+        const persp = 2.5 / (2.5 - rz * 0.9);
+        const wobble = p.ring ? (1 + smoothBass * 0.18 * Math.sin(nowT * 4 + i)) : 1;
+        const sx = cx + rx * R * wobble * persp;
+        const sy = cy + ry * R * wobble * persp;
+        const alpha = Math.max(0.04, Math.min(0.72, (rz + 1.15) * 0.28 + smoothBass * 0.24));
+        const col = (i % 5 === 0)
+          ? `rgba(244,174,224,${alpha.toFixed(2)})`
+          : (i % 3 === 0 ? `rgba(196,181,253,${alpha.toFixed(2)})` : `rgba(125,211,252,${alpha.toFixed(2)})`);
+        ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.arc(sx, sy, p.s * persp * (1 + bass * 0.35), 0, 6.283);
+        ctx.arc(sx, sy, p.s * persp * (1 + smoothBass * 0.42), 0, 6.283);
         ctx.fill();
       }
     }
 
-    // 2. Draw live smooth spectrum curve in right Now Playing panel
+    // 2. Pro symmetric glowing Bezier spectrum curve in right Now Playing panel
     const wcv = document.getElementById("drWaveCanvas");
     if (wcv && !wcv.closest(".hide")) {
       const wctx = wcv.getContext("2d");
       const ww = wcv.width, wh = wcv.height;
       wctx.clearRect(0, 0, ww, wh);
-      const grad = wctx.createLinearGradient(0, 0, ww, 0);
-      grad.addColorStop(0, "#7DD3FC");
-      grad.addColorStop(0.5, "#C4B5FD");
-      grad.addColorStop(1, "#F4AEE0");
-      wctx.strokeStyle = grad;
-      wctx.lineWidth = 2;
-      wctx.beginPath();
-      const bars = 28;
-      const playing = document.body.classList.contains("is-playing");
-      const nowT = Date.now() * 0.004;
-      for (let i = 0; i <= bars; i++) {
-        const x = (i / bars) * ww;
-        let v = 0.08;
-        if (eqAnalyser) v = (freqBuf[Math.min(63, i * 2)] || 0) / 255;
-        else if (playing) v = 0.25 + 0.25 * Math.sin(nowT + i * 0.55) * Math.cos(nowT * 0.7 + i * 0.25);
-        const y = wh - 6 - v * (wh - 12);
-        if (i === 0) wctx.moveTo(x, y);
-        else wctx.lineTo(x, y);
+      const mid = 16; // symmetric center index (0..32)
+      const hasRealFft = eqAnalyser && rawBass > 0.005;
+
+      for (let i = 0; i <= 32; i++) {
+        const distFromCenter = Math.abs(i - mid) / mid; // 0 at center, 1 at edges
+        const env = Math.pow(Math.cos(distFromCenter * Math.PI * 0.5), 1.35); // smooth bell window
+        let target = 0.04;
+        if (hasRealFft) {
+          // Map center -> bass/low-mid, edges -> highs, with logarithmic boost
+          const bin = Math.min(48, Math.floor(Math.pow(distFromCenter, 1.4) * 34) + 1);
+          const v = (freqBuf[bin] || 0) / 255;
+          const v2 = (freqBuf[Math.min(63, bin + 2)] || 0) / 255;
+          target = Math.min(1, (v * 0.7 + v2 * 0.45) * (0.7 + distFromCenter * 0.65)) * env;
+        } else if (playing) {
+          const w1 = Math.sin(nowT * 4.4 + i * 0.42) * 0.5 + 0.5;
+          const w2 = Math.cos(nowT * 6.8 - i * 0.31) * 0.5 + 0.5;
+          target = (0.14 + 0.68 * w1 * w2) * env;
+        } else {
+          target = (0.04 + 0.03 * Math.sin(nowT * 1.8 + i * 0.35)) * env;
+        }
+        smoothWave[i] += (target - smoothWave[i]) * 0.22;
       }
+
+      const baseY = wh - 8;
+      const ptsXY = [];
+      for (let i = 0; i <= 32; i++) {
+        ptsXY.push({ x: (i / 32) * ww, y: baseY - smoothWave[i] * (wh - 16) });
+      }
+
+      // Soft gradient fill under the glowing curve
+      const fillGrad = wctx.createLinearGradient(0, 4, 0, baseY);
+      fillGrad.addColorStop(0, "rgba(196, 181, 253, 0.28)");
+      fillGrad.addColorStop(0.6, "rgba(125, 211, 252, 0.10)");
+      fillGrad.addColorStop(1, "rgba(125, 211, 252, 0.0)");
+      wctx.beginPath();
+      wctx.moveTo(0, baseY);
+      wctx.lineTo(ptsXY[0].x, ptsXY[0].y);
+      for (let i = 0; i < ptsXY.length - 1; i++) {
+        const xc = (ptsXY[i].x + ptsXY[i + 1].x) * 0.5;
+        const yc = (ptsXY[i].y + ptsXY[i + 1].y) * 0.5;
+        wctx.quadraticCurveTo(ptsXY[i].x, ptsXY[i].y, xc, yc);
+      }
+      wctx.lineTo(ww, baseY);
+      wctx.closePath();
+      wctx.fillStyle = fillGrad;
+      wctx.fill();
+
+      // Glowing neon stroke
+      const strokeGrad = wctx.createLinearGradient(0, 0, ww, 0);
+      strokeGrad.addColorStop(0, "rgba(125, 211, 252, 0.25)");
+      strokeGrad.addColorStop(0.25, "#7DD3FC");
+      strokeGrad.addColorStop(0.5, "#E0E7FF");
+      strokeGrad.addColorStop(0.75, "#F4AEE0");
+      strokeGrad.addColorStop(1, "rgba(244, 174, 224, 0.25)");
+      wctx.save();
+      wctx.strokeStyle = strokeGrad;
+      wctx.lineWidth = 2.4;
+      wctx.shadowColor = "rgba(125, 211, 252, 0.75)";
+      wctx.shadowBlur = 10;
+      wctx.beginPath();
+      wctx.moveTo(ptsXY[0].x, ptsXY[0].y);
+      for (let i = 0; i < ptsXY.length - 1; i++) {
+        const xc = (ptsXY[i].x + ptsXY[i + 1].x) * 0.5;
+        const yc = (ptsXY[i].y + ptsXY[i + 1].y) * 0.5;
+        wctx.quadraticCurveTo(ptsXY[i].x, ptsXY[i].y, xc, yc);
+      }
+      wctx.lineTo(ptsXY[ptsXY.length - 1].x, ptsXY[ptsXY.length - 1].y);
       wctx.stroke();
+      wctx.restore();
+
+      // Subtle baseline
+      wctx.fillStyle = "rgba(255,255,255,0.08)";
+      wctx.fillRect(0, baseY, ww, 1);
     }
   }
   requestAnimationFrame(frame);
