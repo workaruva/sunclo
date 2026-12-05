@@ -741,11 +741,22 @@ async function runGlobalSearch(q) {
   hideSearchHistory();
   saveSearchHistory(q);
   nav("list");
+  if (/^https?:\/\//i.test(q)) {
+    document.getElementById("listTitle").textContent = "Аудио по ссылке";
+    document.getElementById("listSub").textContent = "Ищем аудиофайлы на странице...";
+    document.getElementById("listTracks").innerHTML = "";
+    const d = await fetch(API + "/api/extract_url?url=" + encodeURIComponent(q)).then((r) => r.json()).catch(() => ({ tracks: [] }));
+    const trs = d.tracks || [];
+    showTrackList(d.page_title || d.host || "Аудио по ссылке", `Найдено аудиофайлов: ${trs.length}`, trs, "url_extract");
+    if (!trs.length) toast("На этой странице не найдено прямых аудиофайлов");
+    return;
+  }
   document.getElementById("listTitle").textContent = `Поиск: ${q}`;
   document.getElementById("listSub").textContent = "Ищем треки в Deezer, SoundCloud и YouTube...";
   document.getElementById("listTracks").innerHTML = "";
   const d = await fetch(API + "/api/charts/" + encodeURIComponent(q)).then((r) => r.json()).catch(() => ({ tracks: [] }));
-  showTrackList(`Поиск: ${q}`, `Найдено: ${(d.tracks || []).length} · листайте вниз`, d.tracks || [], q);
+  const corr = d.corrected_query ? `Исправлено на «${d.corrected_query}» · ` : "";
+  showTrackList(`Поиск: ${d.corrected_query || q}`, `${corr}Найдено: ${(d.tracks || []).length} · листайте вниз`, d.tracks || [], d.chart_id || q);
 }
 document.getElementById("globalSearch").addEventListener("keydown", (e) => {
   if (e.key === "Escape") { hideSearchHistory(); return; }
@@ -850,6 +861,7 @@ function remoteStreamUrlFor(t) {
 }
 
 function streamUrlFor(t) {
+  if (t && t.stream_url) return t.stream_url;
   if (CACHE_PORT && t && t.title) {
     const key = trackCacheKey(t);
     if (CACHED_KEYS.has(key)) {
@@ -900,7 +912,9 @@ function setPlayStateUI(playing) {
     else if (CUR_TRACK && activeAudio.src) miniSt.textContent = "❚❚ На паузе";
     else miniSt.textContent = "Готов к воспроизведению";
   }
+  document.body.classList.toggle("is-playing", !!playing);
   document.getElementById("playerBar").classList.toggle("is-playing", !!playing);
+  if (playing && typeof applyAudioFxToElements === "function") applyAudioFxToElements();
   const ms = document.getElementById("miniShell");
   if (ms) ms.classList.toggle("is-playing", !!playing);
   const hs = document.getElementById("hudShell");
@@ -1431,8 +1445,9 @@ async function respFr(id, acc) {
   });
 })();
 
-// 2. Темы оформления (6 качественных тем)
+// 2. Темы оформления (7 тем: новая чёрная Glass Noir + все 6 прежних)
 const THEMES = [
+  { id: "noir", name: "Glass Noir", sub: "Чёрное стекло, неон и винил", bg: "#050508", surf: "#12121A", acc: "#E2E8F0" },
   { id: "obsidian", name: "Obsidian Sky", sub: "Классический тёмный + неон", bg: "#090A0F", surf: "#161925", acc: "#38BDF8" },
   { id: "emerald", name: "Emerald Night", sub: "Глубокий графит + изумруд", bg: "#070B09", surf: "#13201A", acc: "#10B981" },
   { id: "amethyst", name: "Amethyst Velvet", sub: "Тёмный бархат + аметист", bg: "#090711", surf: "#1B1530", acc: "#A855F7" },
@@ -1440,7 +1455,7 @@ const THEMES = [
   { id: "amber", name: "Solar Amber", sub: "Тёплый эспрессо + золото", bg: "#0C0A07", surf: "#221C13", acc: "#F59E0B" },
   { id: "oled", name: "Pure OLED", sub: "Чистый чёрный для OLED", bg: "#000000", surf: "#111117", acc: "#38BDF8" },
 ];
-let CURRENT_THEME = localStorage.getItem("sunclo2_theme") || "obsidian";
+let CURRENT_THEME = localStorage.getItem("sunclo2_theme") || "noir";
 
 function applyTheme(id, save = true) {
   const valid = THEMES.some((t) => t.id === id) ? id : "obsidian";
@@ -2269,7 +2284,7 @@ async function createSharedPlaylist() {
 }
 
 // 10. Автоповтор сети и реальное 1-клик автообновление Sunclo 2.0
-const LOCAL_APP_VERSION = "2.0.2";
+const LOCAL_APP_VERSION = "2.1.0";
 let UPDATE_INFO = null;
 function retryHomeLoad() {
   initHome();
@@ -2386,6 +2401,23 @@ let EQ_GAINS = (() => {
 })();
 let eqCtx = null;
 let eqFilters = [];
+let eqAnalyser = null;
+let eqConvolver = null;
+let eqDryGain = null;
+let eqWetGain = null;
+
+function _makeReverbImpulse(ctx, seconds = 2.4, decay = 2.6) {
+  const rate = ctx.sampleRate;
+  const len = Math.floor(rate * seconds);
+  const buf = ctx.createBuffer(2, len, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+    }
+  }
+  return buf;
+}
 
 function ensureEqConnected() {
   if (eqCtx) {
@@ -2405,7 +2437,24 @@ function ensureEqConnected() {
       return f;
     });
     for (let i = 0; i < eqFilters.length - 1; i++) eqFilters[i].connect(eqFilters[i + 1]);
-    eqFilters[eqFilters.length - 1].connect(eqCtx.destination);
+    eqAnalyser = eqCtx.createAnalyser();
+    eqAnalyser.fftSize = 128;
+    eqAnalyser.smoothingTimeConstant = 0.82;
+    eqDryGain = eqCtx.createGain();
+    eqWetGain = eqCtx.createGain();
+    eqDryGain.gain.value = 1.0;
+    eqWetGain.gain.value = FX_REVERB || 0;
+    eqConvolver = eqCtx.createConvolver();
+    eqConvolver.buffer = _makeReverbImpulse(eqCtx);
+
+    const lastEq = eqFilters[eqFilters.length - 1];
+    lastEq.connect(eqDryGain);
+    lastEq.connect(eqConvolver);
+    eqConvolver.connect(eqWetGain);
+    eqDryGain.connect(eqAnalyser);
+    eqWetGain.connect(eqAnalyser);
+    eqAnalyser.connect(eqCtx.destination);
+
     [document.getElementById("audMain"), document.getElementById("audPreload")].forEach((aud) => {
       if (aud) {
         const src = eqCtx.createMediaElementSource(aud);
@@ -2501,3 +2550,222 @@ loadSavedSoundpad();
 refreshTrackCacheInfo();
 syncAllGlobalHotkeys();
 checkAppUpdate();
+
+
+// =========================================================================
+// 11. Pitch / Slowed + Reverb / Nightcore, Таймер сна и Живой 3D-фон частиц
+// =========================================================================
+let FX_SPEED = parseFloat(localStorage.getItem("sunclo2_fx_speed") || "1.0") || 1.0;
+let FX_REVERB = parseFloat(localStorage.getItem("sunclo2_fx_reverb") || "0.0") || 0.0;
+let FX_VINYL = localStorage.getItem("sunclo2_fx_vinyl") !== "0";
+let BG_PARTICLES_ON = localStorage.getItem("sunclo2_particles") !== "0";
+
+function applyAudioFxToElements() {
+  [document.getElementById("audMain"), document.getElementById("audPreload")].forEach((aud) => {
+    if (!aud) return;
+    try {
+      aud.playbackRate = FX_SPEED;
+      const preserve = !FX_VINYL;
+      if ("preservesPitch" in aud) aud.preservesPitch = preserve;
+      if ("webkitPreservesPitch" in aud) aud.webkitPreservesPitch = preserve;
+      if ("mozPreservesPitch" in aud) aud.mozPreservesPitch = preserve;
+    } catch (e) {}
+  });
+  if (eqWetGain && eqDryGain) {
+    eqWetGain.gain.value = FX_REVERB * 0.85;
+    eqDryGain.gain.value = 1.0 - FX_REVERB * 0.25;
+  }
+}
+
+function syncFxUI() {
+  const sr = document.getElementById("fxSpeedRange");
+  const sl = document.getElementById("fxSpeedLbl");
+  const rr = document.getElementById("fxReverbRange");
+  const rl = document.getElementById("fxReverbLbl");
+  const vt = document.getElementById("fxVinylToggle");
+  if (sr) { sr.value = Math.round(FX_SPEED * 100); sr.style.setProperty("--val", ((FX_SPEED - 0.65) / 0.70 * 100) + "%"); }
+  if (sl) sl.textContent = FX_SPEED.toFixed(2) + "x";
+  if (rr) { rr.value = Math.round(FX_REVERB * 100); rr.style.setProperty("--val", (FX_REVERB * 100) + "%"); }
+  if (rl) rl.textContent = Math.round(FX_REVERB * 100) + "%";
+  if (vt) vt.checked = FX_VINYL;
+}
+
+function setAudioSpeed(val) {
+  FX_SPEED = Math.max(0.65, Math.min(1.35, Number(val) || 1.0));
+  localStorage.setItem("sunclo2_fx_speed", String(FX_SPEED));
+  applyAudioFxToElements();
+  syncFxUI();
+}
+
+function setReverbWet(val) {
+  FX_REVERB = Math.max(0, Math.min(1, Number(val) || 0));
+  localStorage.setItem("sunclo2_fx_reverb", String(FX_REVERB));
+  if (FX_REVERB > 0.01) ensureEqConnected();
+  applyAudioFxToElements();
+  syncFxUI();
+}
+
+function setVinylMode(on) {
+  FX_VINYL = !!on;
+  localStorage.setItem("sunclo2_fx_vinyl", FX_VINYL ? "1" : "0");
+  applyAudioFxToElements();
+  syncFxUI();
+}
+
+function applyFxPreset(name) {
+  document.querySelectorAll("[data-fx]").forEach((b) => b.classList.toggle("active", b.dataset.fx === name));
+  if (name === "normal") { FX_SPEED = 1.0; FX_REVERB = 0.0; }
+  else if (name === "slowed") { FX_SPEED = 0.85; FX_REVERB = 0.0; FX_VINYL = true; }
+  else if (name === "slowreverb") { FX_SPEED = 0.84; FX_REVERB = 0.55; FX_VINYL = true; ensureEqConnected(); }
+  else if (name === "nightcore") { FX_SPEED = 1.22; FX_REVERB = 0.0; FX_VINYL = true; }
+  localStorage.setItem("sunclo2_fx_speed", String(FX_SPEED));
+  localStorage.setItem("sunclo2_fx_reverb", String(FX_REVERB));
+  localStorage.setItem("sunclo2_fx_vinyl", FX_VINYL ? "1" : "0");
+  applyAudioFxToElements();
+  syncFxUI();
+  toast(name === "normal" ? "Эффекты сброшены" : `Эффект: ${name.toUpperCase()}`);
+}
+
+// Таймер сна с плавным затуханием громкости
+let SLEEP_END_TS = 0;
+let SLEEP_TICK = null;
+let SLEEP_ORIG_VOL = 1.0;
+
+function setSleepTimer(mins) {
+  if (SLEEP_TICK) { clearInterval(SLEEP_TICK); SLEEP_TICK = null; }
+  document.querySelectorAll("[data-sleep]").forEach((b) => b.classList.toggle("active", Number(b.dataset.sleep) === Number(mins)));
+  const lbl = document.getElementById("sleepStatusLbl");
+  if (!mins || mins <= 0) {
+    SLEEP_END_TS = 0;
+    if (lbl) lbl.textContent = "Таймер сна не активен";
+    toast("Таймер сна выключен");
+    return;
+  }
+  SLEEP_ORIG_VOL = activeAudio ? activeAudio.volume : 0.85;
+  SLEEP_END_TS = Date.now() + mins * 60 * 1000;
+  toast(`Таймер сна: ${mins} мин`);
+  SLEEP_TICK = setInterval(() => {
+    const leftMs = SLEEP_END_TS - Date.now();
+    if (leftMs <= 0) {
+      clearInterval(SLEEP_TICK); SLEEP_TICK = null; SLEEP_END_TS = 0;
+      if (activeAudio) { activeAudio.pause(); activeAudio.volume = SLEEP_ORIG_VOL; }
+      setPlayStateUI(false);
+      if (lbl) lbl.textContent = "Таймер сна завершён (пауза)";
+      document.querySelectorAll("[data-sleep]").forEach((b) => b.classList.toggle("active", Number(b.dataset.sleep) === 0));
+      return;
+    }
+    if (leftMs < 15000 && activeAudio) {
+      activeAudio.volume = Math.max(0.02, SLEEP_ORIG_VOL * (leftMs / 15000));
+    }
+    const sec = Math.ceil(leftMs / 1000);
+    const m = Math.floor(sec / 60), s = sec % 60;
+    if (lbl) lbl.textContent = `Осталось до паузы: ${m}:${s < 10 ? "0" : ""}${s}`;
+  }, 500);
+}
+
+// Живой 3D-фон вращающихся частиц + спектр в правой панели
+function toggleBgParticles(on) {
+  BG_PARTICLES_ON = !!on;
+  localStorage.setItem("sunclo2_particles", BG_PARTICLES_ON ? "1" : "0");
+  const cv = document.getElementById("bgParticles");
+  if (cv) cv.style.display = BG_PARTICLES_ON ? "block" : "none";
+}
+
+(function initParticles3D() {
+  const cv = document.getElementById("bgParticles");
+  if (!cv) return;
+  const pt = document.getElementById("particlesToggle");
+  if (pt) pt.checked = BG_PARTICLES_ON;
+  cv.style.display = BG_PARTICLES_ON ? "block" : "none";
+  syncFxUI();
+  applyAudioFxToElements();
+
+  const ctx = cv.getContext("2d");
+  const N = 135;
+  const pts = [];
+  for (let i = 0; i < N; i++) {
+    const phi = Math.acos(1 - 2 * (i + 0.5) / N);
+    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+    pts.push({
+      x: Math.sin(phi) * Math.cos(theta),
+      y: Math.sin(phi) * Math.sin(theta),
+      z: Math.cos(phi),
+      s: 1.2 + (i % 3) * 0.65,
+    });
+  }
+  const freqBuf = new Uint8Array(64);
+  let ang = 0;
+
+  function resize() {
+    cv.width = window.innerWidth;
+    cv.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  function frame() {
+    requestAnimationFrame(frame);
+    if (document.documentElement.classList.contains("hud-mode") || document.documentElement.classList.contains("mini-mode")) return;
+
+    let bass = 0;
+    if (eqAnalyser) {
+      eqAnalyser.getByteFrequencyData(freqBuf);
+      for (let i = 0; i < 8; i++) bass += freqBuf[i];
+      bass = (bass / (8 * 255));
+    } else if (document.body.classList.contains("is-playing")) {
+      bass = 0.22 + 0.14 * Math.sin(Date.now() * 0.006);
+    }
+
+    // 1. Draw subtle 3D breathing particle sphere on background
+    if (BG_PARTICLES_ON) {
+      const w = cv.width, h = cv.height;
+      ctx.clearRect(0, 0, w, h);
+      ang += 0.0024 + bass * 0.008;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const R = Math.min(w, h) * (0.28 + bass * 0.065);
+      const cx = w * 0.52, cy = h * 0.48;
+      for (let i = 0; i < N; i++) {
+        const p = pts[i];
+        const rx = p.x * ca - p.z * sa;
+        const rz = p.x * sa + p.z * ca;
+        const persp = 2.4 / (2.4 - rz * 0.85);
+        const sx = cx + rx * R * persp;
+        const sy = cy + p.y * R * persp;
+        const alpha = Math.max(0.05, Math.min(0.55, (rz + 1.2) * 0.24 + bass * 0.18));
+        ctx.fillStyle = (i % 4 === 0) ? `rgba(244,174,224,${alpha.toFixed(2)})` : `rgba(125,211,252,${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(sx, sy, p.s * persp * (1 + bass * 0.35), 0, 6.283);
+        ctx.fill();
+      }
+    }
+
+    // 2. Draw live smooth spectrum curve in right Now Playing panel
+    const wcv = document.getElementById("drWaveCanvas");
+    if (wcv && !wcv.closest(".hide")) {
+      const wctx = wcv.getContext("2d");
+      const ww = wcv.width, wh = wcv.height;
+      wctx.clearRect(0, 0, ww, wh);
+      const grad = wctx.createLinearGradient(0, 0, ww, 0);
+      grad.addColorStop(0, "#7DD3FC");
+      grad.addColorStop(0.5, "#C4B5FD");
+      grad.addColorStop(1, "#F4AEE0");
+      wctx.strokeStyle = grad;
+      wctx.lineWidth = 2;
+      wctx.beginPath();
+      const bars = 28;
+      const playing = document.body.classList.contains("is-playing");
+      const nowT = Date.now() * 0.004;
+      for (let i = 0; i <= bars; i++) {
+        const x = (i / bars) * ww;
+        let v = 0.08;
+        if (eqAnalyser) v = (freqBuf[Math.min(63, i * 2)] || 0) / 255;
+        else if (playing) v = 0.25 + 0.25 * Math.sin(nowT + i * 0.55) * Math.cos(nowT * 0.7 + i * 0.25);
+        const y = wh - 6 - v * (wh - 12);
+        if (i === 0) wctx.moveTo(x, y);
+        else wctx.lineTo(x, y);
+      }
+      wctx.stroke();
+    }
+  }
+  requestAnimationFrame(frame);
+})();

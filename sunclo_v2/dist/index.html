@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="app.css" />
 </head>
 <body>
+  <canvas id="bgParticles" class="bg-particles"></canvas>
   <div class="app">
     <!-- Custom Frameless Titlebar -->
     <header class="titlebar" data-tauri-drag-region>
@@ -29,7 +30,7 @@
         </button>
         <div class="search-bar">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-          <input id="globalSearch" type="text" placeholder="Что хочешь послушать?" autocomplete="off" onfocus="showSearchHistory()" onclick="showSearchHistory()" />
+          <input id="globalSearch" type="text" placeholder="Поиск, транслит или ссылка на аудио..." autocomplete="off" onfocus="showSearchHistory()" onclick="showSearchHistory()" />
           <div id="searchHistDrop" class="search-hist hide"></div>
         </div>
       </div>
@@ -240,9 +241,50 @@
                 <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="clearLocalTrackCache()">Очистить кэш</button>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--bdr)">
-                <span id="appVerLbl" class="muted" style="font-size:12.5px">Версия Sunclo 2.0.2 (Rust)</span>
+                <span id="appVerLbl" class="muted" style="font-size:12.5px">Версия Sunclo 2.1.0 (Rust)</span>
                 <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="checkAppUpdate(true)">Проверить обновления</button>
               </div>
+              <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px;margin-top:10px">
+                <input id="particlesToggle" type="checkbox" checked onchange="toggleBgParticles(this.checked)" style="width:17px;height:17px;accent-color:var(--acc)" />
+                <span>Живой 3D-фон частиц (пульсирует в такт басу)</span>
+              </label>
+            </div>
+          </div>
+          <div class="friends-grid">
+            <div class="panel-box">
+              <div class="panel-title">Pitch / Slowed + Reverb</div>
+              <div class="fx-row">
+                <button class="fx-chip active" data-fx="normal" onclick="applyFxPreset('normal')">Обычный</button>
+                <button class="fx-chip" data-fx="slowed" onclick="applyFxPreset('slowed')">Slowed 0.85x</button>
+                <button class="fx-chip" data-fx="slowreverb" onclick="applyFxPreset('slowreverb')">Slowed + Reverb</button>
+                <button class="fx-chip" data-fx="nightcore" onclick="applyFxPreset('nightcore')">Nightcore 1.22x</button>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+                <span class="muted" style="font-size:12px;min-width:68px">Скорость:</span>
+                <input id="fxSpeedRange" class="seek-slider" type="range" min="65" max="135" value="100" oninput="setAudioSpeed(this.value/100)" />
+                <span id="fxSpeedLbl" style="font-size:12px;font-weight:700;min-width:42px;text-align:right">1.00x</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+                <span class="muted" style="font-size:12px;min-width:68px">Reverb:</span>
+                <input id="fxReverbRange" class="seek-slider" type="range" min="0" max="100" value="0" oninput="setReverbWet(this.value/100)" />
+                <span id="fxReverbLbl" style="font-size:12px;font-weight:700;min-width:42px;text-align:right">0%</span>
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--mut);cursor:pointer">
+                <input id="fxVinylToggle" type="checkbox" checked onchange="setVinylMode(this.checked)" style="accent-color:var(--acc)" />
+                <span>Режим Vinyl (менять высоту тона вместе со скоростью)</span>
+              </label>
+            </div>
+            <div class="panel-box">
+              <div class="panel-title">Таймер сна (плавное затухание)</div>
+              <p class="muted" style="font-size:12.5px;margin-bottom:8px">Автоматически плавно убавит громкость и поставит паузу.</p>
+              <div class="fx-row">
+                <button class="fx-chip active" data-sleep="0" onclick="setSleepTimer(0)">Выкл</button>
+                <button class="fx-chip" data-sleep="15" onclick="setSleepTimer(15)">15 мин</button>
+                <button class="fx-chip" data-sleep="30" onclick="setSleepTimer(30)">30 мин</button>
+                <button class="fx-chip" data-sleep="45" onclick="setSleepTimer(45)">45 мин</button>
+                <button class="fx-chip" data-sleep="60" onclick="setSleepTimer(60)">60 мин</button>
+              </div>
+              <div id="sleepStatusLbl" class="muted" style="font-size:12.5px;margin-top:6px">Таймер сна не активен</div>
             </div>
           </div>
           <div class="friends-grid">
@@ -344,20 +386,21 @@
         </section>
       </main>
 
-      <!-- Right Slide-In Song Detail + Live Karaoke & Queue Drawer -->
-      <aside id="trackDrawer" class="drawer">
+      <!-- Right Docked Song Detail + Live Karaoke & Queue Panel (3-column layout) -->
+      <aside id="trackDrawer" class="drawer open">
         <div class="dr-head">
           <div style="display:flex;gap:6px">
             <button id="drTabLrc" class="btn sec active" style="padding:4px 10px;font-size:12px" onclick="setDrawerTab('lyrics')">Караоке</button>
             <button id="drTabQueue" class="btn sec" style="padding:4px 10px;font-size:12px" onclick="setDrawerTab('queue')">Очередь</button>
           </div>
           <span id="drLrcBadge" class="lrc-badge"></span>
-          <button class="icon-pill sm" onclick="toggleDrawer(false)">✕</button>
+          <button class="icon-pill sm" onclick="toggleDrawer(false)" title="Свернуть панель">✕</button>
         </div>
         <div id="drLyricsPanel" class="dr-body">
           <img id="drCov" class="dr-cov" alt="" />
           <div id="drTitle" class="dr-title">Выберите трек</div>
           <div id="drArt" class="dr-art">Sunclo</div>
+          <canvas id="drWaveCanvas" class="dr-wave" width="280" height="42"></canvas>
           <div id="drLyrics" class="dr-lyrics">
             <div class="lrc-plain">Включите любую песню — здесь появится живой караоке-текст.</div>
           </div>
