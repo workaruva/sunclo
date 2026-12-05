@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Sunclo",
-  "version": "2.1.1",
-  "identifier": "xyz.satanicvpn.sunclo.desktop",
+  "version": "2.1.2",
+  "identifier": "com.sunclo.music.player",
   "build": {
     "frontendDist": "../dist"
   },
@@ -29,6 +29,9 @@
   },
   "bundle": {
     "active": false,
+    "publisher": "Sunclo Open Source",
+    "copyright": "Copyright (c) 2026 Sunclo",
+    "shortDescription": "Sunclo Music Player",
     "icon": [
       "icons/icon.png",
       "icons/icon.ico"

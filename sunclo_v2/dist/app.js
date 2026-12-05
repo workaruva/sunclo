@@ -2284,7 +2284,7 @@ async function createSharedPlaylist() {
 }
 
 // 10. Автоповтор сети и реальное 1-клик автообновление Sunclo 2.0
-const LOCAL_APP_VERSION = "2.1.1";
+const LOCAL_APP_VERSION = "2.1.2";
 let UPDATE_INFO = null;
 function retryHomeLoad() {
   initHome();
