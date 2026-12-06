@@ -1194,7 +1194,7 @@ function updateActiveLyric(cur) {
   if (!LRC_LINES.length) return;
   let idx = -1;
   for (let i = 0; i < LRC_LINES.length; i++) {
-    if (LRC_LINES[i].time <= cur + 0.25 + LRC_OFFSET) idx = i;
+    if (LRC_LINES[i].time <= cur + 0.70 + LRC_OFFSET) idx = i;
     else break;
   }
   if (idx === ACTIVE_LRC_IDX) return;
@@ -2414,7 +2414,7 @@ async function createSharedPlaylist() {
 }
 
 // 10. Автоповтор сети и реальное 1-клик автообновление Sunclo 2.0
-const LOCAL_APP_VERSION = "2.2.1";
+const LOCAL_APP_VERSION = "2.2.2";
 let UPDATE_INFO = null;
 function retryHomeLoad() {
   initHome();
@@ -3065,6 +3065,9 @@ function toggleBgParticles(on) {
     });
   }
   setInterval(() => {
+    if (activeAudio && !activeAudio.paused && activeAudio.duration > 0 && LRC_LINES.length) {
+      updateActiveLyric(activeAudio.currentTime);
+    }
     const el = document.getElementById("zenOverlay");
     if (!el || !el.classList.contains("open")) return;
     syncZenTrackUI();
@@ -3078,7 +3081,7 @@ function toggleBgParticles(on) {
       const vp = Math.round((activeAudio ? activeAudio.volume : 0.85) * 100);
       zVol.value = vp; zVol.style.setProperty("--val", vp + "%");
     }
-  }, 250);
+  }, 100);
 
   window.addEventListener("keydown", (e) => {
     const tag = (e.target && e.target.tagName) || "";

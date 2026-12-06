@@ -241,7 +241,7 @@
                 <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="clearLocalTrackCache()">Очистить кэш</button>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--bdr)">
-                <span id="appVerLbl" class="muted" style="font-size:12.5px">Версия Sunclo 2.2.1 (Rust)</span>
+                <span id="appVerLbl" class="muted" style="font-size:12.5px">Версия Sunclo 2.2.2 (Rust)</span>
                 <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="checkAppUpdate(true)">Проверить обновления</button>
               </div>
               <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px;margin-top:10px">
@@ -642,7 +642,7 @@
 
     <div class="zen-top" data-tauri-drag-region>
       <div class="zen-top-group">
-        <button class="zen-pill-btn" onclick="toggleZenMode(false)" title="Свернуть режим караоке (Esc)">
+        <button class="zen-pill-btn sq" onclick="toggleZenMode(false)" title="Свернуть режим караоке (Esc)">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
         <button class="zen-pill-btn" onclick="toggleZenMode(false); nav('home');" title="Главный экран">
@@ -655,12 +655,18 @@
         </button>
       </div>
       <div class="zen-top-group">
-        <button class="zen-pill-btn" onclick="toggleZenMode(false); openSettings();" title="Настройки и эффекты">
+        <button class="zen-pill-btn sq" onclick="toggleZenMode(false); openSettings();" title="Настройки и эффекты">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
-        <button class="zen-pill-btn" onclick="winMin()" title="Свернуть">—</button>
-        <button class="zen-pill-btn" onclick="winMax()" title="На весь экран">▢</button>
-        <button class="zen-pill-btn" onclick="winClose()" title="Закрыть">✕</button>
+        <button class="zen-pill-btn sq" onclick="winMin()" title="Свернуть">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button class="zen-pill-btn sq" onclick="winMax()" title="Развернуть / Восстановить">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+        </button>
+        <button class="zen-pill-btn sq close-btn" onclick="winClose()" title="Закрыть">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
       </div>
     </div>
 
