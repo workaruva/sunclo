@@ -45,7 +45,7 @@ const SNAP_RATIOS: [f64; 5] = [0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75];
 
 #[tauri::command]
 fn get_app_version() -> &'static str {
-    "2.1.5"
+    "2.2.0"
 }
 
 #[tauri::command]

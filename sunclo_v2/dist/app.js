@@ -1139,11 +1139,58 @@ function seekSec(sec) {
     if (activeAudio.paused) { activeAudio.play().catch(() => {}); setPlayStateUI(true); }
   }
 }
+let LRC_OFFSET = 0.0;
+function shiftLyricsOffset(delta) {
+  LRC_OFFSET = Math.max(-10, Math.min(10, Math.round((LRC_OFFSET + delta) * 10) / 10));
+  const lbl = document.getElementById("zenSyncLbl");
+  if (lbl) lbl.textContent = (LRC_OFFSET > 0 ? "+" : "") + LRC_OFFSET.toFixed(1) + " s";
+  ACTIVE_LRC_IDX = -1;
+  updateActiveLyric(activeAudio.currentTime || 0);
+}
+function syncZenTrackUI() {
+  const cov = document.getElementById("drCov")?.src || document.getElementById("pbCov")?.src || DEFAULT_COV;
+  const title = CUR_TRACK?.title || document.getElementById("pbTitle")?.textContent || "Выберите трек";
+  const zBg = document.getElementById("zenBgImg");
+  const zCov = document.getElementById("zenCov");
+  const zTitle = document.getElementById("zenTitle");
+  const zArt = document.getElementById("zenArt");
+  if (zBg) zBg.src = cov;
+  if (zCov) zCov.src = cov;
+  if (zTitle) zTitle.textContent = title;
+  if (zArt) {
+    if (CUR_TRACK?.artist && typeof renderArtistLinksHtml === "function") {
+      zArt.innerHTML = renderArtistLinksHtml(CUR_TRACK.artist, false);
+    } else {
+      zArt.textContent = CUR_TRACK?.artist || "Sunclo";
+    }
+  }
+  const zFav = document.getElementById("zenFavBtn");
+  const pbFav = document.getElementById("pbFavBtn");
+  if (zFav && pbFav) zFav.classList.toggle("fav-on", pbFav.classList.contains("fav-on"));
+  const zPlay = document.getElementById("zenPlay");
+  if (zPlay) zPlay.innerHTML = (!activeAudio.paused && activeAudio.src) ? ICON_PAUSE : ICON_PLAY;
+  const zShuf = document.getElementById("zenShuf");
+  const zRep = document.getElementById("zenRep");
+  if (zShuf) zShuf.classList.toggle("on", !!SHUFFLE);
+  if (zRep) zRep.classList.toggle("on", !!REPEAT);
+}
+function toggleZenMode(force) {
+  const el = document.getElementById("zenOverlay");
+  if (!el) return;
+  const open = typeof force === "boolean" ? force : !el.classList.contains("open");
+  el.classList.toggle("open", open);
+  if (open) {
+    syncZenTrackUI();
+    ACTIVE_LRC_IDX = -1;
+    updateActiveLyric(activeAudio.currentTime || 0);
+  }
+}
+
 function updateActiveLyric(cur) {
   if (!LRC_LINES.length) return;
   let idx = -1;
   for (let i = 0; i < LRC_LINES.length; i++) {
-    if (LRC_LINES[i].time <= cur + 0.25) idx = i;
+    if (LRC_LINES[i].time <= cur + 0.25 + LRC_OFFSET) idx = i;
     else break;
   }
   if (idx === ACTIVE_LRC_IDX) return;
@@ -1157,15 +1204,30 @@ function updateActiveLyric(cur) {
   if (idx >= 0 && nodes[idx] && document.getElementById("trackDrawer").classList.contains("open")) {
     nodes[idx].scrollIntoView({ behavior: "smooth", block: "center" });
   }
+  const zBox = document.getElementById("zenLyrics");
+  if (zBox) {
+    const zNodes = zBox.querySelectorAll(".zen-lrc-line");
+    zNodes.forEach((n, i) => {
+      n.classList.toggle("active", i === idx);
+      n.classList.toggle("past", i < idx);
+    });
+    if (idx >= 0 && zNodes[idx] && document.getElementById("zenOverlay")?.classList.contains("open")) {
+      zNodes[idx].scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
   const hudL = document.getElementById("hudLyric");
   if (hudL) hudL.textContent = idx >= 0 && LRC_LINES[idx] ? LRC_LINES[idx].text : "";
 }
 async function loadLyrics(t) {
   const el = document.getElementById("drLyrics");
+  const zEl = document.getElementById("zenLyrics");
   const badge = document.getElementById("drLrcBadge");
-  LRC_LINES = []; ACTIVE_LRC_IDX = -1;
+  LRC_LINES = []; ACTIVE_LRC_IDX = -1; LRC_OFFSET = 0.0;
+  const sl = document.getElementById("zenSyncLbl"); if (sl) sl.textContent = "0.0 s";
+  syncZenTrackUI();
   badge.textContent = "";
   el.innerHTML = '<div class="lrc-plain" style="color:var(--mut)">Ищем текст песни...</div>';
+  if (zEl) zEl.innerHTML = '<div class="zen-lrc-plain" style="opacity:.6">Ищем текст песни...</div>';
   try {
     const r = await fetch(`${API}/api/lyrics?title=${encodeURIComponent(t.title || "")}&artist=${encodeURIComponent(t.artist || "")}`).then((x) => x.json());
     const parsed = parseLrc(r.synced || "");
@@ -1173,14 +1235,18 @@ async function loadLyrics(t) {
       LRC_LINES = parsed;
       badge.textContent = "Караоке · LRC";
       el.innerHTML = parsed.map((ln) => `<div class="lrc-line" onclick="seekSec(${ln.time})">${escHtml(ln.text)}</div>`).join("");
+      if (zEl) zEl.innerHTML = parsed.map((ln) => `<div class="zen-lrc-line" onclick="seekSec(${ln.time})">${escHtml(ln.text)}</div>`).join("");
       updateActiveLyric(activeAudio.currentTime || 0);
     } else if (r.plain) {
       el.innerHTML = `<div class="lrc-plain">${escHtml(r.plain)}</div>`;
+      if (zEl) zEl.innerHTML = `<div class="zen-lrc-plain">${escHtml(r.plain)}</div>`;
     } else {
       el.innerHTML = '<div class="lrc-plain" style="color:var(--mut)">Текст для этого трека не найден.</div>';
+      if (zEl) zEl.innerHTML = '<div class="zen-lrc-plain" style="opacity:.6">Текст для этого трека не найден.</div>';
     }
   } catch (e) {
     el.innerHTML = '<div class="lrc-plain" style="color:var(--mut)">Не удалось загрузить текст.</div>';
+    if (zEl) zEl.innerHTML = '<div class="zen-lrc-plain" style="opacity:.6">Не удалось загрузить текст.</div>';
   }
 }
 
@@ -2344,7 +2410,7 @@ async function createSharedPlaylist() {
 }
 
 // 10. Автоповтор сети и реальное 1-клик автообновление Sunclo 2.0
-const LOCAL_APP_VERSION = "2.1.5";
+const LOCAL_APP_VERSION = "2.2.0";
 let UPDATE_INFO = null;
 function retryHomeLoad() {
   initHome();
@@ -2965,4 +3031,60 @@ function toggleBgParticles(on) {
     }
   }
   requestAnimationFrame(frame);
+})();
+
+
+// Синхронизация ползунков, громкости и горячих клавиш F / Esc для Полноэкранного караоке (#zenOverlay)
+(function initZenControls() {
+  const zSeek = document.getElementById("zenSeek");
+  const zVol = document.getElementById("zenVol");
+  if (zSeek) {
+    zSeek.addEventListener("input", () => {
+      if (activeAudio && activeAudio.duration > 0) {
+        const pct = Number(zSeek.value) / 10;
+        zSeek.style.setProperty("--val", pct + "%");
+        activeAudio.currentTime = (pct / 100) * activeAudio.duration;
+      }
+    });
+  }
+  if (zVol) {
+    zVol.addEventListener("input", () => {
+      const pct = Number(zVol.value);
+      zVol.style.setProperty("--val", pct + "%");
+      const v = pct / 100;
+      activeAudio.volume = v; preloadAudio.volume = v;
+      if (secMusicAudio) secMusicAudio.volume = v;
+      const mv = document.getElementById("volSlider");
+      if (mv) { mv.value = pct; mv.style.setProperty("--val", pct + "%"); }
+      const vl = document.getElementById("volPctLbl");
+      if (vl) vl.textContent = pct + "%";
+    });
+  }
+  setInterval(() => {
+    const el = document.getElementById("zenOverlay");
+    if (!el || !el.classList.contains("open")) return;
+    syncZenTrackUI();
+    if (activeAudio && activeAudio.duration > 0) {
+      const pct = (activeAudio.currentTime / activeAudio.duration) * 100;
+      if (zSeek) { zSeek.value = Math.round(pct * 10); zSeek.style.setProperty("--val", pct + "%"); }
+      const zc = document.getElementById("zenCur"); if (zc) zc.textContent = fmtTime(activeAudio.currentTime);
+      const zd = document.getElementById("zenDur"); if (zd) zd.textContent = fmtTime(activeAudio.duration);
+    }
+    if (zVol) {
+      const vp = Math.round((activeAudio ? activeAudio.volume : 0.85) * 100);
+      zVol.value = vp; zVol.style.setProperty("--val", vp + "%");
+    }
+  }, 250);
+
+  window.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.code === "KeyF") {
+      e.preventDefault();
+      toggleZenMode();
+    } else if (e.key === "Escape") {
+      const el = document.getElementById("zenOverlay");
+      if (el && el.classList.contains("open")) toggleZenMode(false);
+    }
+  });
 })();

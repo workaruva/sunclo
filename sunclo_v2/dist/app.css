@@ -822,3 +822,154 @@ body.sb-dragging .content { transition: none !important; backdrop-filter: none !
   transform: translateY(10px); transition: all .22s; z-index: 100;
 }
 .toast.show { opacity: 1; transform: translateY(0); }
+
+
+/* =====================================================================
+   Fullscreen Immersion / Karaoke Mode (Apple Music / Zen style)
+   ===================================================================== */
+.zen-overlay {
+  position: fixed; inset: 0; z-index: 80;
+  display: flex; flex-direction: column;
+  background: #06070B; overflow: hidden;
+  opacity: 0; pointer-events: none;
+  transform: scale(1.03);
+  transition: opacity .28s cubic-bezier(.22,1,.36,1), transform .32s cubic-bezier(.22,1,.36,1);
+}
+.zen-overlay.open {
+  opacity: 1; pointer-events: auto; transform: scale(1);
+}
+.zen-bg-img {
+  position: absolute; inset: -12%; width: 124%; height: 124%;
+  object-fit: cover; pointer-events: none; z-index: 0;
+  filter: blur(78px) saturate(1.45) brightness(0.42);
+  transform: scale(1.08); transition: opacity .5s ease;
+}
+.zen-bg-vignette {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse 80% 70% at 32% 50%, rgba(0,0,0,0.18), rgba(0,0,0,0.68) 100%);
+}
+.zen-top {
+  position: relative; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px; flex-shrink: 0;
+}
+.zen-top-group { display: flex; align-items: center; gap: 8px; }
+.zen-pill-btn {
+  height: 34px; min-width: 34px; padding: 0 11px; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.88);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 12.5px; font-weight: 700; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s, transform .12s;
+}
+.zen-pill-btn:hover { background: rgba(255,255,255,0.18); color: #fff; border-color: rgba(255,255,255,0.3); }
+.zen-pill-btn:active { transform: scale(0.95); }
+.zen-pill-btn.active { background: #fff; color: #050609; border-color: #fff; }
+
+.zen-main {
+  position: relative; z-index: 4; flex: 1; min-height: 0;
+  display: grid; grid-template-columns: minmax(320px, 410px) minmax(0, 1fr);
+  align-items: center; gap: 56px;
+  max-width: 1320px; width: 100%; margin: 0 auto; padding: 8px 48px 34px;
+}
+.zen-left {
+  display: flex; flex-direction: column; align-items: stretch; gap: 14px;
+}
+.zen-cov-box {
+  width: 100%; aspect-ratio: 1 / 1; max-width: 370px; margin: 0 auto;
+  border-radius: 20px; overflow: hidden;
+  box-shadow: 0 28px 80px rgba(0,0,0,0.68), 0 0 0 1px rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.06);
+}
+.zen-cov-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.zen-meta-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  max-width: 370px; width: 100%; margin: 4px auto 0;
+}
+.zen-meta-txt { min-width: 0; flex: 1; }
+.zen-title {
+  font-size: 21px; font-weight: 800; color: #FFFFFF; letter-spacing: -0.3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.zen-art {
+  font-size: 14px; color: rgba(255,255,255,0.66); margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.zen-meta-acts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.zen-seek-wrap { max-width: 370px; width: 100%; margin: 0 auto; }
+.zen-times {
+  display: flex; justify-content: space-between; font-size: 11.5px;
+  color: rgba(255,255,255,0.58); margin-top: 4px; font-variant-numeric: tabular-nums;
+}
+.zen-ctrls {
+  display: flex; align-items: center; justify-content: space-between;
+  max-width: 370px; width: 100%; margin: 0 auto;
+}
+.zen-ico-btn {
+  width: 38px; height: 38px; border-radius: 50%; border: none;
+  background: transparent; color: rgba(255,255,255,0.78);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background .15s, color .15s, transform .12s;
+}
+.zen-ico-btn:hover { background: rgba(255,255,255,0.12); color: #fff; }
+.zen-ico-btn.on { color: #7DD3FC; }
+.zen-ico-btn.fav-on { color: #F43F5E; }
+.zen-play-btn {
+  width: 52px; height: 52px; border-radius: 50%; border: none;
+  background: #FFFFFF; color: #050609;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.45); transition: transform .14s;
+}
+.zen-play-btn:hover { transform: scale(1.06); }
+.zen-play-btn:active { transform: scale(0.94); }
+.zen-vol-row {
+  display: flex; align-items: center; gap: 10px;
+  max-width: 370px; width: 100%; margin: 0 auto; color: rgba(255,255,255,0.65);
+}
+.zen-sync-pill {
+  display: inline-flex; align-items: center; gap: 10px; margin: 2px auto 0;
+  padding: 5px 12px; border-radius: 999px;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+  font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.85);
+}
+.zen-sync-pill button {
+  background: none; border: none; color: rgba(255,255,255,0.72); cursor: pointer;
+  font-size: 12px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+}
+.zen-sync-pill button:hover { background: rgba(255,255,255,0.15); color: #fff; }
+
+/* Right Column: Big Cinematic Karaoke Lyrics */
+.zen-right {
+  height: 100%; min-height: 0; display: flex; flex-direction: column; justify-content: center;
+}
+.zen-lyrics {
+  flex: 1; min-height: 0; overflow-y: auto; scroll-behavior: smooth;
+  padding: 18vh 16px 26vh 8px; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 82%, transparent 100%);
+}
+.zen-lyrics::-webkit-scrollbar { display: none; }
+.zen-lrc-line {
+  font-size: clamp(22px, 2.3vw, 31px); line-height: 1.32; font-weight: 800;
+  color: rgba(255,255,255,0.32); padding: 12px 14px; margin: 4px 0;
+  border-radius: 14px; cursor: pointer; letter-spacing: -0.02em;
+  transform-origin: left center; transform: scale(0.96);
+  filter: blur(0.6px);
+  transition: color .32s ease, transform .34s cubic-bezier(.22,1,.36,1), filter .32s ease, text-shadow .32s ease;
+}
+.zen-lrc-line:hover { color: rgba(255,255,255,0.75); filter: blur(0); }
+.zen-lrc-line.past { color: rgba(255,255,255,0.46); filter: blur(0.3px); }
+.zen-lrc-line.active {
+  color: #FFFFFF; font-size: clamp(27px, 2.9vw, 38px); font-weight: 900;
+  transform: scale(1.03); filter: blur(0);
+  text-shadow: 0 0 32px rgba(255,255,255,0.48), 0 4px 18px rgba(0,0,0,0.45);
+}
+.zen-lrc-plain {
+  font-size: 22px; line-height: 1.68; font-weight: 700;
+  color: rgba(255,255,255,0.86); white-space: pre-wrap; user-select: text;
+}
+@media (max-width: 860px) {
+  .zen-main { grid-template-columns: 1fr; padding: 8px 20px 20px; gap: 20px; }
+  .zen-cov-box { max-width: 240px; }
+}

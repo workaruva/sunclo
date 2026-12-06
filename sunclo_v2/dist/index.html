@@ -241,7 +241,7 @@
                 <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="clearLocalTrackCache()">Очистить кэш</button>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--bdr)">
-                <span id="appVerLbl" class="muted" style="font-size:12.5px">Версия Sunclo 2.1.5 (Rust)</span>
+                <span id="appVerLbl" class="muted" style="font-size:12.5px">Версия Sunclo 2.2.0 (Rust)</span>
                 <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="checkAppUpdate(true)">Проверить обновления</button>
               </div>
               <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px;margin-top:10px">
@@ -395,6 +395,7 @@
           </div>
           <span id="drLrcBadge" class="lrc-badge"></span>
           <div style="display:flex;gap:6px">
+            <button class="icon-pill sm" onclick="toggleZenMode(true)" title="Полноэкранный режим караоке (F)">⛶</button>
             <button id="drExpandBtn" class="icon-pill sm" onclick="toggleLyricsExpand()" title="Расширить высоту текста вокала">⤢</button>
             <button class="icon-pill sm" onclick="toggleDrawer(false)" title="Свернуть панель">✕</button>
           </div>
@@ -467,6 +468,9 @@
       </div>
 
       <div class="pb-right">
+        <button class="ghost-ico sm" onclick="toggleZenMode(true)" title="Полноэкранный режим караоке (F)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
         <button class="ghost-ico sm" onclick="toggleDrawer()" title="Страница песни и караоке">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
         </button>
@@ -628,6 +632,101 @@
       <h2>Добавить в плейлист</h2>
       <div id="plPickList" class="pick-list"></div>
       <button class="btn sec" onclick="closeModal('plPickModal')">Закрыть</button>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN IMMERSION / KARAOKE MODE (F) -->
+  <div id="zenOverlay" class="zen-overlay">
+    <img id="zenBgImg" class="zen-bg-img" alt="" />
+    <div class="zen-bg-vignette"></div>
+
+    <div class="zen-top" data-tauri-drag-region>
+      <div class="zen-top-group">
+        <button class="zen-pill-btn" onclick="toggleZenMode(false)" title="Свернуть режим караоке (Esc)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <button class="zen-pill-btn" onclick="toggleZenMode(false); nav('home');" title="Главный экран">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+          <span>Главная</span>
+        </button>
+        <button class="zen-pill-btn" onclick="toggleZenMode(false); openFavs();" title="Любимые и плейлисты">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>Плейлисты</span>
+        </button>
+        <button class="zen-pill-btn" onclick="toggleZenMode(false); openSoundboard();" title="SoundPad">
+          <span>SoundPad</span>
+        </button>
+      </div>
+      <div class="zen-top-group">
+        <button class="zen-pill-btn" onclick="toggleZenMode(false); openSettings();" title="Настройки и эффекты">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button class="zen-pill-btn" onclick="winMin()" title="Свернуть">—</button>
+        <button class="zen-pill-btn" onclick="winMax()" title="На весь экран">▢</button>
+        <button class="zen-pill-btn" onclick="winClose()" title="Закрыть">✕</button>
+      </div>
+    </div>
+
+    <div class="zen-main">
+      <div class="zen-left">
+        <div class="zen-cov-box">
+          <img id="zenCov" alt="" />
+        </div>
+        <div class="zen-meta-row">
+          <div class="zen-meta-txt">
+            <div id="zenTitle" class="zen-title">Выберите трек</div>
+            <div id="zenArt" class="zen-art">Sunclo</div>
+          </div>
+          <div class="zen-meta-acts">
+            <button id="zenFavBtn" class="zen-ico-btn" onclick="toggleCurrentFav()" title="В любимые">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9.2-8.7C1 8.8 3.2 5 6.8 5c2.1 0 3.7 1.1 5.2 2.8C13.5 6.1 15.1 5 17.2 5 20.8 5 23 8.8 21.2 12.3 19 16.5 12 21 12 21z"/></svg>
+            </button>
+            <button class="zen-ico-btn" onclick="openAddToPlModal()" title="В плейлист">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="zen-seek-wrap">
+          <input id="zenSeek" class="seek-slider" type="range" min="0" max="1000" value="0" />
+          <div class="zen-times"><span id="zenCur">0:00</span><span id="zenDur">0:00</span></div>
+        </div>
+
+        <div class="zen-ctrls">
+          <button id="zenShuf" class="zen-ico-btn" onclick="toggleShuffle()" title="Перемешать">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          </button>
+          <button class="zen-ico-btn" onclick="playStep(-1)" title="Предыдущий">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button id="zenPlay" class="zen-play-btn" onclick="togglePlay()" title="Пауза / Старт">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button class="zen-ico-btn" onclick="playStep(1)" title="Следующий">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <button id="zenRep" class="zen-ico-btn" onclick="toggleRepeat()" title="Повтор">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+        </div>
+
+        <div class="zen-vol-row">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          <input id="zenVol" class="seek-slider" type="range" min="0" max="100" value="85" />
+        </div>
+
+        <div class="zen-sync-pill" title="Сдвиг синхронизации текста караоке">
+          <button onclick="shiftLyricsOffset(-0.5)">-0.5s</button>
+          <span id="zenSyncLbl">0.0 s</span>
+          <button onclick="shiftLyricsOffset(0.5)">+0.5s</button>
+        </div>
+      </div>
+
+      <div class="zen-right">
+        <div id="zenLyrics" class="zen-lyrics">
+          <div class="zen-lrc-plain">Включите любую песню — здесь появится живой караоке-текст на весь экран.</div>
+        </div>
+      </div>
     </div>
   </div>
 
