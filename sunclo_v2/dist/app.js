@@ -2344,7 +2344,7 @@ async function createSharedPlaylist() {
 }
 
 // 10. Автоповтор сети и реальное 1-клик автообновление Sunclo 2.0
-const LOCAL_APP_VERSION = "2.1.4";
+const LOCAL_APP_VERSION = "2.1.5";
 let UPDATE_INFO = null;
 function retryHomeLoad() {
   initHome();
@@ -2787,15 +2787,15 @@ function toggleBgParticles(on) {
     if (BG_PARTICLES_ON) {
       const w = cv.width, h = cv.height;
       ctx.clearRect(0, 0, w, h);
-      // Center smoothly spans across main + open karaoke drawer so it never disappears behind lyrics!
-      const cx = w * 0.56, cy = h * 0.48;
-      const R = Math.min(w, h) * (0.29 + smoothBass * 0.11);
+      // Compact aesthetic 3D core & orbital rings
+      const cx = w * 0.54, cy = h * 0.48;
+      const R = Math.min(w, h) * (0.19 + smoothBass * 0.065);
 
       // Deep reactive aurora core
-      const nebula = ctx.createRadialGradient(cx, cy, R * 0.04, cx, cy, R * 1.65);
-      nebula.addColorStop(0, `rgba(125,211,252,${(0.10 + smoothBass * 0.16).toFixed(3)})`);
-      nebula.addColorStop(0.45, `rgba(196,181,253,${(0.055 + smoothBass * 0.10).toFixed(3)})`);
-      nebula.addColorStop(0.8, `rgba(244,174,224,${(0.025 + smoothBass * 0.05).toFixed(3)})`);
+      const nebula = ctx.createRadialGradient(cx, cy, R * 0.04, cx, cy, R * 1.55);
+      nebula.addColorStop(0, `rgba(125,211,252,${(0.09 + smoothBass * 0.14).toFixed(3)})`);
+      nebula.addColorStop(0.45, `rgba(196,181,253,${(0.05 + smoothBass * 0.09).toFixed(3)})`);
+      nebula.addColorStop(0.8, `rgba(244,174,224,${(0.022 + smoothBass * 0.045).toFixed(3)})`);
       nebula.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = nebula;
       ctx.fillRect(0, 0, w, h);
@@ -2807,9 +2807,9 @@ function toggleBgParticles(on) {
 
       // 3 tilted 3D audio-reactive orbital neon wave rings
       const rings = [
-        { rad: 1.24, tiltX: 1.05, tiltZ: 0.35, speed: 0.75, col: `rgba(125,211,252,${(0.24 + smoothBass * 0.42).toFixed(2)})` },
-        { rad: 1.42, tiltX: -0.92, tiltZ: -0.48, speed: -0.55, col: `rgba(196,181,253,${(0.20 + smoothBass * 0.38).toFixed(2)})` },
-        { rad: 1.60, tiltX: 0.62, tiltZ: 0.88, speed: 0.42, col: `rgba(244,174,224,${(0.16 + smoothBass * 0.34).toFixed(2)})` },
+        { rad: 1.18, tiltX: 1.05, tiltZ: 0.35, speed: 0.75, col: `rgba(125,211,252,${(0.24 + smoothBass * 0.40).toFixed(2)})` },
+        { rad: 1.32, tiltX: -0.92, tiltZ: -0.48, speed: -0.55, col: `rgba(196,181,253,${(0.20 + smoothBass * 0.36).toFixed(2)})` },
+        { rad: 1.46, tiltX: 0.62, tiltZ: 0.88, speed: 0.42, col: `rgba(244,174,224,${(0.16 + smoothBass * 0.32).toFixed(2)})` },
       ];
       for (let ri = 0; ri < rings.length; ri++) {
         const rg = rings[ri];

@@ -241,7 +241,7 @@
                 <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="clearLocalTrackCache()">Очистить кэш</button>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--bdr)">
-                <span id="appVerLbl" class="muted" style="font-size:12.5px">Версия Sunclo 2.1.4 (Rust)</span>
+                <span id="appVerLbl" class="muted" style="font-size:12.5px">Версия Sunclo 2.1.5 (Rust)</span>
                 <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="checkAppUpdate(true)">Проверить обновления</button>
               </div>
               <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px;margin-top:10px">
@@ -386,8 +386,8 @@
         </section>
       </main>
 
-      <!-- Right Docked Song Detail + Live Karaoke & Queue Panel (inline 3-column layout) -->
-      <aside id="trackDrawer" class="drawer open">
+      <!-- Right Docked Song Detail + Live Karaoke & Queue Panel (closed by default on startup) -->
+      <aside id="trackDrawer" class="drawer">
         <div class="dr-head">
           <div style="display:flex;gap:6px">
             <button id="drTabLrc" class="btn sec active" style="padding:4px 10px;font-size:12px" onclick="setDrawerTab('lyrics')">Караоке</button>
