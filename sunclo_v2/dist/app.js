@@ -1139,6 +1139,10 @@ function seekSec(sec) {
     if (activeAudio.paused) { activeAudio.play().catch(() => {}); setPlayStateUI(true); }
   }
 }
+function seekLyric(sec) {
+  // Отматываем на 0.6с заранее (с учётом LRC_OFFSET), чтобы начало строки вокала не обрезалось
+  seekSec(Math.max(0, sec - LRC_OFFSET - 0.6));
+}
 let LRC_OFFSET = 0.0;
 function shiftLyricsOffset(delta) {
   LRC_OFFSET = Math.max(-10, Math.min(10, Math.round((LRC_OFFSET + delta) * 10) / 10));
@@ -1234,8 +1238,8 @@ async function loadLyrics(t) {
     if (parsed.length) {
       LRC_LINES = parsed;
       badge.textContent = "Караоке · LRC";
-      el.innerHTML = parsed.map((ln) => `<div class="lrc-line" onclick="seekSec(${ln.time})">${escHtml(ln.text)}</div>`).join("");
-      if (zEl) zEl.innerHTML = parsed.map((ln) => `<div class="zen-lrc-line" onclick="seekSec(${ln.time})">${escHtml(ln.text)}</div>`).join("");
+      el.innerHTML = parsed.map((ln) => `<div class="lrc-line" onclick="seekLyric(${ln.time})">${escHtml(ln.text)}</div>`).join("");
+      if (zEl) zEl.innerHTML = parsed.map((ln) => `<div class="zen-lrc-line" onclick="seekLyric(${ln.time})">${escHtml(ln.text)}</div>`).join("");
       updateActiveLyric(activeAudio.currentTime || 0);
     } else if (r.plain) {
       el.innerHTML = `<div class="lrc-plain">${escHtml(r.plain)}</div>`;
@@ -2410,7 +2414,7 @@ async function createSharedPlaylist() {
 }
 
 // 10. Автоповтор сети и реальное 1-клик автообновление Sunclo 2.0
-const LOCAL_APP_VERSION = "2.2.0";
+const LOCAL_APP_VERSION = "2.2.1";
 let UPDATE_INFO = null;
 function retryHomeLoad() {
   initHome();
