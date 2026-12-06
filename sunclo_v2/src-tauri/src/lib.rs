@@ -45,7 +45,7 @@ const SNAP_RATIOS: [f64; 5] = [0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75];
 
 #[tauri::command]
 fn get_app_version() -> &'static str {
-    "2.1.2"
+    "2.1.3"
 }
 
 #[tauri::command]
@@ -178,8 +178,8 @@ fn set_window_mode(
             cst.in_compact.store(true, Ordering::SeqCst);
             let _ = window.unmaximize();
             let _ = window.set_resizable(false);
-            let _ = window.set_min_size(Some(Size::Logical(LogicalSize::new(240.0, 110.0))));
-            let _ = window.set_size(Size::Logical(LogicalSize::new(372.0, 162.0)));
+            let _ = window.set_min_size(Some(Size::Logical(LogicalSize::new(240.0, 104.0))));
+            let _ = window.set_size(Size::Logical(LogicalSize::new(356.0, 134.0)));
             let _ = window.set_always_on_top(true);
         }
         "hud" => {

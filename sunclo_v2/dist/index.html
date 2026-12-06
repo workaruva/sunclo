@@ -66,7 +66,7 @@
 
     <!-- Main Body: Sidebar + Content + Slide-in Track/Karaoke Drawer -->
     <div class="workspace">
-      <aside id="sidebarEl" class="sidebar">
+      <aside id="sidebarEl" class="sidebar compact">
         <div class="sb-head">
           <span>Медиатека</span>
           <button class="sb-add" onclick="createPlaylist()" title="Создать / Импортировать плейлист">+</button>
@@ -241,7 +241,7 @@
                 <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="clearLocalTrackCache()">Очистить кэш</button>
               </div>
               <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--bdr)">
-                <span id="appVerLbl" class="muted" style="font-size:12.5px">Версия Sunclo 2.1.2 (Rust)</span>
+                <span id="appVerLbl" class="muted" style="font-size:12.5px">Версия Sunclo 2.1.3 (Rust)</span>
                 <button class="btn sec" style="padding:5px 10px;font-size:12px" onclick="checkAppUpdate(true)">Проверить обновления</button>
               </div>
               <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px;margin-top:10px">
@@ -386,7 +386,7 @@
         </section>
       </main>
 
-      <!-- Right Docked Song Detail + Live Karaoke & Queue Panel (3-column layout) -->
+      <!-- Right Docked Song Detail + Live Karaoke & Queue Panel (inline 3-column layout) -->
       <aside id="trackDrawer" class="drawer open">
         <div class="dr-head">
           <div style="display:flex;gap:6px">
@@ -394,13 +394,19 @@
             <button id="drTabQueue" class="btn sec" style="padding:4px 10px;font-size:12px" onclick="setDrawerTab('queue')">Очередь</button>
           </div>
           <span id="drLrcBadge" class="lrc-badge"></span>
-          <button class="icon-pill sm" onclick="toggleDrawer(false)" title="Свернуть панель">✕</button>
+          <div style="display:flex;gap:6px">
+            <button id="drExpandBtn" class="icon-pill sm" onclick="toggleLyricsExpand()" title="Расширить высоту текста вокала">⤢</button>
+            <button class="icon-pill sm" onclick="toggleDrawer(false)" title="Свернуть панель">✕</button>
+          </div>
         </div>
         <div id="drLyricsPanel" class="dr-body">
-          <img id="drCov" class="dr-cov" alt="" />
-          <div id="drTitle" class="dr-title">Выберите трек</div>
-          <div id="drArt" class="dr-art">Sunclo</div>
-          <canvas id="drWaveCanvas" class="dr-wave" width="300" height="64"></canvas>
+          <div id="drTopInfo" class="dr-top-info">
+            <img id="drCov" class="dr-cov" alt="" />
+            <div id="drTitle" class="dr-title">Выберите трек</div>
+            <div id="drArt" class="dr-art">Sunclo</div>
+            <canvas id="drWaveCanvas" class="dr-wave" width="300" height="64"></canvas>
+          </div>
+          <div id="drLrcGrip" class="dr-lrc-grip" title="Потяните вверх/вниз или двойной клик — изменить высоту вокала"></div>
           <div id="drLyrics" class="dr-lyrics">
             <div class="lrc-plain">Включите любую песню — здесь появится живой караоке-текст.</div>
           </div>

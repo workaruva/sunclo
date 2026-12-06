@@ -279,22 +279,22 @@ function renderSidebar() {
   pads.forEach((p) => (p.playlists || []).forEach((n) => { if (n) plSet.add(n); }));
   const pls = Array.from(plSet);
 
-  const heartIco = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M12 21s-7-4.5-9.2-8.7C1 8.8 3.2 5 6.8 5c2.1 0 3.7 1.1 5.2 2.8C13.5 6.1 15.1 5 17.2 5 20.8 5 23 8.8 21.2 12.3 19 16.5 12 21 12 21z"/></svg>';
-  const padIco = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
-  const offIco = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 20h14"/></svg>';
-  const noteIco = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
-  const grpIco = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c1.2-3.5 11.8-3.5 13 0"/><circle cx="17.5" cy="9.5" r="2.8"/><path d="M15.5 19c.7-2.2 5.3-2.5 6 0"/></svg>';
+  const heartIco = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.2-8.7C1 8.8 3.2 5 6.8 5c2.1 0 3.7 1.1 5.2 2.8C13.5 6.1 15.1 5 17.2 5 20.8 5 23 8.8 21.2 12.3 19 16.5 12 21 12 21z"/></svg>';
+  const padIco = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg>';
+  const offIco = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 20h14"/></svg>';
+  const noteIco = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+  const grpIco = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c1.2-3.5 11.8-3.5 13 0"/><circle cx="17.5" cy="9.5" r="2.8"/><path d="M15.5 19c.7-2.2 5.3-2.5 6 0"/></svg>';
 
   let html = `
-    <div class="sb-item" onclick="openSoundboard()">
-      <div class="sb-ico" style="background:linear-gradient(135deg,#0EA5E9,#6366F1)">${padIco}</div>
+    <div class="sb-item" title="SoundPad (${LOCAL_PADS.length} звуков)" onclick="openSoundboard()">
+      <div class="sb-ico">${padIco}</div>
       <div class="sb-meta"><div class="sb-t">SoundPad</div><div class="sb-s">${LOCAL_PADS.length} звуков</div></div>
     </div>
-    <div class="sb-item" onclick="openOfflineCache()">
-      <div class="sb-ico" style="background:linear-gradient(135deg,#10B981,#059669)">${offIco}</div>
+    <div class="sb-item" title="Офлайн-кэш ПК (${CACHED_TRACKS.length} треков · 0.01с)" onclick="openOfflineCache()">
+      <div class="sb-ico">${offIco}</div>
       <div class="sb-meta"><div class="sb-t">Офлайн-кэш ПК</div><div class="sb-s">${CACHED_TRACKS.length} треков · 0.01с</div></div>
     </div>
-    <div class="sb-item" onclick="openFavs()">
+    <div class="sb-item" title="Любимые треки (${favs.length})" onclick="openFavs()">
       <div class="sb-ico fav">${heartIco}</div>
       <div class="sb-meta"><div class="sb-t">Любимые треки</div><div class="sb-s">${favs.length} треков</div></div>
     </div>`;
@@ -310,7 +310,7 @@ function renderSidebar() {
     }
     const esc = nm.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
     html += `
-      <div class="sb-item" onclick="openUserPlaylist('${esc}')">
+      <div class="sb-item" title="${escHtml(nm)} (${cnt})" onclick="openUserPlaylist('${esc}')">
         <div id="sb-pl-ico-${idx}" class="sb-ico">${icoHtml}</div>
         <div class="sb-meta"><div class="sb-t">${escHtml(nm)}</div><div class="sb-s">Плейлист · ${cnt}</div></div>
       </div>`;
@@ -319,7 +319,7 @@ function renderSidebar() {
   SHARED_PLS.forEach((sp) => {
     const esc = (sp.name || "").replace(/'/g, "");
     html += `
-      <div class="sb-item" onclick="openShared('${sp.id}','${esc}')">
+      <div class="sb-item" title="${escHtml(sp.name)} (Общий · ${sp.track_count})" onclick="openShared('${sp.id}','${esc}')">
         <div class="sb-ico">${grpIco}</div>
         <div class="sb-meta"><div class="sb-t">${escHtml(sp.name)}</div><div class="sb-s">Общий · ${sp.track_count}</div></div>
       </div>`;
@@ -1412,13 +1412,18 @@ async function respFr(id, acc) {
 // Listening History, Discord RPC, Mini-Player & Game HUD
 // ============================================================
 
-// 1. Изменяемая ширина левой панели (Медиатека)
+// 1. Изменяемая ширина левой панели (Медиатека: по умолчанию 72px — только иконки!)
 (function initSidebarResizer() {
   const sb = document.getElementById("sidebarEl");
   const res = document.getElementById("sbResizer");
   if (!sb || !res) return;
-  const saved = Number(localStorage.getItem("sunclo2_sb_w") || 0);
-  if (saved >= 180 && saved <= 460) sb.style.width = saved + "px";
+  function applySbWidth(w) {
+    const clamped = Math.max(68, Math.min(380, w));
+    sb.style.width = clamped + "px";
+    sb.classList.toggle("compact", clamped <= 115);
+  }
+  const saved = Number(localStorage.getItem("sunclo2_sb_w_v2") || 0);
+  applySbWidth(saved >= 68 && saved <= 380 ? saved : 72);
 
   let dragging = false;
   res.addEventListener("mousedown", (e) => {
@@ -1429,20 +1434,61 @@ async function respFr(id, acc) {
   });
   window.addEventListener("mousemove", (e) => {
     if (!dragging) return;
-    const w = Math.max(180, Math.min(460, e.clientX));
-    sb.style.width = w + "px";
+    applySbWidth(e.clientX);
   });
   window.addEventListener("mouseup", () => {
     if (!dragging) return;
     dragging = false;
     res.classList.remove("dragging");
     document.body.style.cursor = "";
-    localStorage.setItem("sunclo2_sb_w", String(parseInt(sb.style.width, 10) || 244));
+    const cur = parseInt(sb.style.width, 10) || 72;
+    const snapped = cur < 115 ? 72 : cur;
+    applySbWidth(snapped);
+    localStorage.setItem("sunclo2_sb_w_v2", String(snapped));
   });
   res.addEventListener("dblclick", () => {
-    sb.style.width = "244px";
-    localStorage.setItem("sunclo2_sb_w", "244");
+    const isComp = sb.classList.contains("compact");
+    const next = isComp ? 236 : 72;
+    applySbWidth(next);
+    localStorage.setItem("sunclo2_sb_w_v2", String(next));
   });
+})();
+
+// 1b. Расширяемая высота вокала (караоке): кнопка ⤢ и перетаскиваемая ручка #drLrcGrip
+function toggleLyricsExpand() {
+  const panel = document.getElementById("drLyricsPanel");
+  const top = document.getElementById("drTopInfo");
+  if (!panel) return;
+  const expanded = panel.classList.toggle("lrc-expanded");
+  if (top) top.style.maxHeight = expanded ? "0px" : "360px";
+  const btn = document.getElementById("drExpandBtn");
+  if (btn) btn.textContent = expanded ? "⤡" : "⤢";
+}
+(function initLyricsHeightDrag() {
+  const grip = document.getElementById("drLrcGrip");
+  const top = document.getElementById("drTopInfo");
+  const panel = document.getElementById("drLyricsPanel");
+  if (!grip || !top || !panel) return;
+  let dragging = false, startY = 0, startH = 300;
+  grip.addEventListener("mousedown", (e) => {
+    dragging = true;
+    startY = e.clientY;
+    startH = top.getBoundingClientRect().height;
+    document.body.style.cursor = "ns-resize";
+    e.preventDefault();
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    const nh = Math.max(0, Math.min(360, startH + (e.clientY - startY)));
+    top.style.maxHeight = nh + "px";
+    panel.classList.toggle("lrc-expanded", nh < 28);
+  });
+  window.addEventListener("mouseup", () => {
+    if (!dragging) return;
+    dragging = false;
+    document.body.style.cursor = "";
+  });
+  grip.addEventListener("dblclick", () => toggleLyricsExpand());
 })();
 
 // 2. Темы оформления (7 тем: новая чёрная Glass Noir + все 6 прежних)
@@ -2284,7 +2330,7 @@ async function createSharedPlaylist() {
 }
 
 // 10. Автоповтор сети и реальное 1-клик автообновление Sunclo 2.0
-const LOCAL_APP_VERSION = "2.1.2";
+const LOCAL_APP_VERSION = "2.1.3";
 let UPDATE_INFO = null;
 function retryHomeLoad() {
   initHome();
