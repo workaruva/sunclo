@@ -1426,27 +1426,41 @@ async function respFr(id, acc) {
   applySbWidth(saved >= 68 && saved <= 380 ? saved : 72);
 
   let dragging = false;
+  let pendingW = null;
+  let rafId = 0;
   res.addEventListener("mousedown", (e) => {
     dragging = true;
+    sb.classList.remove("smooth");
+    document.body.classList.add("sb-dragging");
     res.classList.add("dragging");
     document.body.style.cursor = "col-resize";
     e.preventDefault();
   });
   window.addEventListener("mousemove", (e) => {
     if (!dragging) return;
-    applySbWidth(e.clientX);
+    pendingW = e.clientX;
+    if (!rafId) {
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if (pendingW !== null) applySbWidth(pendingW);
+      });
+    }
   });
   window.addEventListener("mouseup", () => {
     if (!dragging) return;
     dragging = false;
+    pendingW = null;
+    document.body.classList.remove("sb-dragging");
     res.classList.remove("dragging");
     document.body.style.cursor = "";
+    sb.classList.add("smooth");
     const cur = parseInt(sb.style.width, 10) || 72;
     const snapped = cur < 115 ? 72 : cur;
     applySbWidth(snapped);
     localStorage.setItem("sunclo2_sb_w_v2", String(snapped));
   });
   res.addEventListener("dblclick", () => {
+    sb.classList.add("smooth");
     const isComp = sb.classList.contains("compact");
     const next = isComp ? 236 : 72;
     applySbWidth(next);
@@ -2330,7 +2344,7 @@ async function createSharedPlaylist() {
 }
 
 // 10. Автоповтор сети и реальное 1-клик автообновление Sunclo 2.0
-const LOCAL_APP_VERSION = "2.1.3";
+const LOCAL_APP_VERSION = "2.1.4";
 let UPDATE_INFO = null;
 function retryHomeLoad() {
   initHome();
@@ -2769,26 +2783,66 @@ function toggleBgParticles(on) {
     }
     smoothBass += (rawBass - smoothBass) * 0.16;
 
-    // 1. Deep atmospheric 3D breathing particle sphere + subtle nebula glow
+    // 1. Audio-Reactive 3D Morphing Energy Core + 3 Orbital Neon Wave Rings + Neural Links
     if (BG_PARTICLES_ON) {
       const w = cv.width, h = cv.height;
       ctx.clearRect(0, 0, w, h);
-      const cx = w * 0.52, cy = h * 0.48;
-      const R = Math.min(w, h) * (0.30 + smoothBass * 0.085);
+      // Center smoothly spans across main + open karaoke drawer so it never disappears behind lyrics!
+      const cx = w * 0.56, cy = h * 0.48;
+      const R = Math.min(w, h) * (0.29 + smoothBass * 0.11);
 
-      // Subtle glowing core behind the sphere
-      const nebula = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R * 1.45);
-      nebula.addColorStop(0, `rgba(125,211,252,${(0.06 + smoothBass * 0.09).toFixed(3)})`);
-      nebula.addColorStop(0.5, `rgba(196,181,253,${(0.035 + smoothBass * 0.06).toFixed(3)})`);
+      // Deep reactive aurora core
+      const nebula = ctx.createRadialGradient(cx, cy, R * 0.04, cx, cy, R * 1.65);
+      nebula.addColorStop(0, `rgba(125,211,252,${(0.10 + smoothBass * 0.16).toFixed(3)})`);
+      nebula.addColorStop(0.45, `rgba(196,181,253,${(0.055 + smoothBass * 0.10).toFixed(3)})`);
+      nebula.addColorStop(0.8, `rgba(244,174,224,${(0.025 + smoothBass * 0.05).toFixed(3)})`);
       nebula.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = nebula;
       ctx.fillRect(0, 0, w, h);
 
-      ang += 0.0022 + smoothBass * 0.0075;
-      tilt = Math.sin(nowT * 0.25) * 0.28;
+      ang += 0.003 + smoothBass * 0.011;
+      tilt = Math.sin(nowT * 0.35) * 0.36;
       const ca = Math.cos(ang), sa = Math.sin(ang);
       const ct = Math.cos(tilt), st = Math.sin(tilt);
 
+      // 3 tilted 3D audio-reactive orbital neon wave rings
+      const rings = [
+        { rad: 1.24, tiltX: 1.05, tiltZ: 0.35, speed: 0.75, col: `rgba(125,211,252,${(0.24 + smoothBass * 0.42).toFixed(2)})` },
+        { rad: 1.42, tiltX: -0.92, tiltZ: -0.48, speed: -0.55, col: `rgba(196,181,253,${(0.20 + smoothBass * 0.38).toFixed(2)})` },
+        { rad: 1.60, tiltX: 0.62, tiltZ: 0.88, speed: 0.42, col: `rgba(244,174,224,${(0.16 + smoothBass * 0.34).toFixed(2)})` },
+      ];
+      for (let ri = 0; ri < rings.length; ri++) {
+        const rg = rings[ri];
+        const segs = 72;
+        const cX = Math.cos(rg.tiltX + Math.sin(nowT * 0.4 + ri) * 0.18);
+        const sX = Math.sin(rg.tiltX + Math.sin(nowT * 0.4 + ri) * 0.18);
+        const cZ = Math.cos(rg.tiltZ + nowT * 0.12 * (ri % 2 ? -1 : 1));
+        const sZ = Math.sin(rg.tiltZ + nowT * 0.12 * (ri % 2 ? -1 : 1));
+        ctx.strokeStyle = rg.col;
+        ctx.lineWidth = 1.4 + smoothBass * 1.6;
+        ctx.beginPath();
+        for (let k = 0; k <= segs; k++) {
+          const a0 = (k / segs) * Math.PI * 2 + nowT * rg.speed;
+          const bin = (k * 2 + ri * 7) % 32;
+          const fv = eqAnalyser ? ((freqBuf[bin] || 0) / 255) : (playing ? (0.3 + 0.3 * Math.sin(nowT * 5 + k * 0.4 + ri)) : 0.04);
+          const rr = R * rg.rad * (1 + (fv * 0.22 + smoothBass * 0.12) * Math.sin(k * 0.5 + nowT * 3.5));
+          let x0 = Math.cos(a0) * rr, y0 = Math.sin(a0) * rr, z0 = 0;
+          // Rotate X then Z
+          const y1 = y0 * cX - z0 * sX;
+          const z1 = y0 * sX + z0 * cX;
+          const x2 = x0 * cZ - y1 * sZ;
+          const y2 = x0 * sZ + y1 * cZ;
+          const persp = 2.6 / (2.6 - (z1 / Math.max(1, R)) * 0.45);
+          const sx = cx + x2 * persp;
+          const sy = cy + y2 * persp;
+          if (k === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+
+      // Morphing 3D neural core points + constellation lines on front hemisphere
+      const frontPts = [];
       for (let i = 0; i < N; i++) {
         const p = pts[i];
         const rx = p.x * ca - p.z * sa;
@@ -2796,18 +2850,37 @@ function toggleBgParticles(on) {
         const ry = p.y * ct - rz0 * st;
         const rz = p.y * st + rz0 * ct;
         const persp = 2.5 / (2.5 - rz * 0.9);
-        const wobble = p.ring ? (1 + smoothBass * 0.18 * Math.sin(nowT * 4 + i)) : 1;
-        const sx = cx + rx * R * wobble * persp;
-        const sy = cy + ry * R * wobble * persp;
-        const alpha = Math.max(0.04, Math.min(0.72, (rz + 1.15) * 0.28 + smoothBass * 0.24));
+        const fBin = eqAnalyser ? ((freqBuf[(i % 24) + 1] || 0) / 255) : (playing ? (0.28 + 0.22 * Math.sin(nowT * 4.5 + i * 0.35)) : 0.03);
+        const morph = 1 + (Math.sin(nowT * 3.2 + p.y * 4.5 + p.x * 3.0) * 0.14 + fBin * 0.34) * (0.35 + smoothBass * 1.4);
+        const sx = cx + rx * R * morph * persp;
+        const sy = cy + ry * R * morph * persp;
+        const alpha = Math.max(0.06, Math.min(0.86, (rz + 1.1) * 0.32 + smoothBass * 0.28 + fBin * 0.22));
         const col = (i % 5 === 0)
           ? `rgba(244,174,224,${alpha.toFixed(2)})`
           : (i % 3 === 0 ? `rgba(196,181,253,${alpha.toFixed(2)})` : `rgba(125,211,252,${alpha.toFixed(2)})`);
         ctx.fillStyle = col;
         ctx.beginPath();
-        ctx.arc(sx, sy, p.s * persp * (1 + smoothBass * 0.42), 0, 6.283);
+        ctx.arc(sx, sy, p.s * persp * (1 + smoothBass * 0.55 + fBin * 0.3), 0, 6.283);
         ctx.fill();
+        if (rz > 0.35 && frontPts.length < 44) frontPts.push([sx, sy]);
       }
+
+      // Subtle glowing neural links between nearby front points
+      ctx.strokeStyle = `rgba(125,211,252,${(0.08 + smoothBass * 0.18).toFixed(2)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const maxD2 = (R * 0.42) * (R * 0.42);
+      for (let i = 0; i < frontPts.length; i++) {
+        for (let j = i + 1; j < frontPts.length; j++) {
+          const dx = frontPts[i][0] - frontPts[j][0];
+          const dy = frontPts[i][1] - frontPts[j][1];
+          if (dx * dx + dy * dy < maxD2) {
+            ctx.moveTo(frontPts[i][0], frontPts[i][1]);
+            ctx.lineTo(frontPts[j][0], frontPts[j][1]);
+          }
+        }
+      }
+      ctx.stroke();
     }
 
     // 2. Pro symmetric glowing Bezier spectrum curve in right Now Playing panel

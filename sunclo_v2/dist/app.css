@@ -86,16 +86,21 @@
   --acc-glow: rgba(125, 211, 252, 0.42);
 }
 :root[data-theme="noir"] .sidebar,
-:root[data-theme="noir"] .drawer,
 :root[data-theme="noir"] .titlebar,
 :root[data-theme="noir"] .player-bar {
-  backdrop-filter: blur(22px) saturate(135%);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11);
 }
+:root[data-theme="noir"] .drawer {
+  background: rgba(8, 9, 15, 0.38);
+  backdrop-filter: blur(10px) saturate(125%);
+  -webkit-backdrop-filter: blur(10px) saturate(125%);
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.08);
+}
 :root[data-theme="noir"] .content {
-  background: rgba(6, 6, 10, 0.34);
-  backdrop-filter: blur(4px);
+  background: rgba(6, 6, 10, 0.24);
+  backdrop-filter: blur(2px);
 }
 :root[data-theme="noir"] .track-row.playing {
   background: rgba(255, 255, 255, 0.07);
@@ -241,8 +246,12 @@ input { user-select: text; }
   width: 72px; min-width: 68px; max-width: 380px; flex-shrink: 0;
   background: var(--bar); border-right: 1px solid var(--bdr);
   display: flex; flex-direction: column; padding: 12px 8px;
-  transition: width .12s ease;
+  will-change: width;
 }
+.sidebar.smooth { transition: width .22s cubic-bezier(.22,1,.36,1); }
+body.sb-dragging .sidebar,
+body.sb-dragging .drawer,
+body.sb-dragging .content { transition: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 .sidebar.compact { padding: 12px 6px; }
 .sidebar.compact .sb-head { justify-content: center; padding: 0 0 10px; }
 .sidebar.compact .sb-head span { display: none; }
@@ -448,7 +457,9 @@ input { user-select: text; }
 /* Slide-in Right Track/Karaoke Drawer */
 .drawer {
   position: relative; width: 0; min-width: 0; flex-shrink: 0;
-  background: var(--bar); border-left: 1px solid transparent;
+  background: color-mix(in srgb, var(--bar) 56%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-left: 1px solid transparent;
   display: flex; flex-direction: column; overflow: hidden;
   transition: width .24s cubic-bezier(.22,1,.36,1), border-color .2s ease;
   z-index: 15;
